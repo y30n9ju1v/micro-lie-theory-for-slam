@@ -1,0 +1,78 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[app-rn]]
+[appendix]
+== 유클리드 벡터 공간 ℝⁿ
+
+이 부록에서는 평행이동 군인 latexmath:[(\mathbb{R}^n, +)]과 latexmath:[T(n)]의 주요 공식을 함께 정리합니다.
+
+군 latexmath:[(\mathbb{R}^n, +)]은 덧셈을 군 연산으로 갖는 벡터들의 군으로, 평행이동 군으로 볼 수 있습니다. 군 원소, 리 대수, 접공간이 모두 동일하여 latexmath:[\mathbf{t} = \mathbf{t}^\wedge = \operatorname{Exp}(\mathbf{t})]가 성립한다는 점에서 이를 __자명한__(trivial) 리 군으로 간주합니다. 이와 동치인 (곱셈에 대한) 행렬 군은 평행이동 군 latexmath:[T(n)]이며, 군 원소, 리 대수 원소, 접벡터 원소는 각각 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{T} &\triangleq \begin{bmatrix} \mathbf{I} & \mathbf{t} \\ \mathbf{0} & 1 \end{bmatrix} \in T(n), &
+\mathbf{t}^\wedge &\triangleq \begin{bmatrix} \mathbf{0} & \mathbf{t} \\ \mathbf{0} & 0 \end{bmatrix} \in \mathfrak{t}(n), &
+\mathbf{t} &\in \mathbb{R}^n
+\end{aligned}
+++++
+
+latexmath:[\mathbf{T}(\mathbf{0}) = \mathbf{I}], latexmath:[\mathbf{T}(-\mathbf{t}) = \mathbf{T}(\mathbf{t})^{-1}]이며, 다음의 가환 합성이 실제로 두 벡터 latexmath:[\mathbf{t}_1]과 latexmath:[\mathbf{t}_2]를 더한다는 사실을 확인하면 동치성이 쉽게 검증됩니다.
+
+[stem]
+++++
+\mathbf{T}_1\mathbf{T}_2 = \begin{bmatrix}
+\mathbf{I} & \mathbf{t}_1 + \mathbf{t}_2 \\
+\mathbf{0} & 1
+\end{bmatrix}
+++++
+
+latexmath:[\mathbb{R}^n]의 덧셈이 가환적이므로, latexmath:[T(n)]의 합성 곱셈 역시 가환적입니다.
+
+latexmath:[T(n)]은 latexmath:[SE(n)]에서 latexmath:[\mathbf{R} = \mathbf{I}]인 부분군이므로, <<app-se2-exp,SE(2) 지수 사상>>과 <<app-se3-exp,SE(3) 지수 사상>>에서 latexmath:[\mathbf{R} = \mathbf{I}]로 두고 임의의 latexmath:[n]에 대해 일반화하면 지수 사상을 쉽게 구할 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\operatorname{Exp} : \mathbb{R}^n \to T(n); &&
+\mathbf{T} = \operatorname{Exp}(\mathbf{t}) = \begin{bmatrix} \mathbf{I} & \mathbf{t} \\ \mathbf{0} & 1 \end{bmatrix}
+\end{aligned}
+++++
+
+latexmath:[T(n)]의 지수 사상은 latexmath:[(\mathbf{t}^\wedge)^2 = \mathbf{0}]임을 이용해 latexmath:[\exp(\mathbf{t}^\wedge)]를 테일러 전개하여 얻을 수도 있습니다. 이는 곧바로 동치 군 latexmath:[(\mathbb{R}^n, +)]의 지수 사상이 항등 사상임을 증명합니다.
+
+[stem]
+++++
+\begin{aligned}
+\operatorname{Exp} : \mathbb{R}^n \to \mathbb{R}^n; &&
+\mathbf{t} = \operatorname{Exp}(\mathbf{t})
+\end{aligned}
+++++
+
+이로부터 latexmath:[\mathbb{R}^n]에서의 플러스와 마이너스 연산자는 가환적이며 우/좌 연산이 구분되지 않는 자명한 연산으로 정리됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{t}_1 \oplus \mathbf{t}_2 &= \mathbf{t}_1 + \mathbf{t}_2 \\
+\mathbf{t}_2 \ominus \mathbf{t}_1 &= \mathbf{t}_2 - \mathbf{t}_1
+\end{aligned}
+++++
+
+=== 야코비안 블록
+
+표현에 구애받지 않고 latexmath:[T(n)]과 latexmath:[\mathbb{R}^n]의 평행이동 원소를 산세리프체 latexmath:[\mathsf{S}, \mathsf{T}]로 표기하겠습니다. 모든 야코비안은 자명합니다(<<app-so2-jacs,부록 A의 S¹·SO(2) 야코비안 절>>과 비교해 보십시오).
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{Ad}_{\mathsf{T}} &= \mathbf{I} && \in \mathbb{R}^{n \times n} \\
+\mathbf{J}^{\mathsf{T}^{-1}}_{\mathsf{T}} &= -\mathbf{I} && \in \mathbb{R}^{n \times n} \\
+\mathbf{J}^{\mathsf{T} \circ \mathsf{S}}_{\mathsf{T}} = \mathbf{J}^{\mathsf{T} \circ \mathsf{S}}_{\mathsf{S}} &= \mathbf{I} && \in \mathbb{R}^{n \times n} \\
+\mathbf{J}_r = \mathbf{J}_l &= \mathbf{I} && \in \mathbb{R}^{n \times n} \\
+\mathbf{J}^{\mathsf{T} \oplus \mathbf{v}}_{\mathsf{T}} = \mathbf{J}^{\mathsf{T} \oplus \mathbf{v}}_{\mathbf{v}} &= \mathbf{I} && \in \mathbb{R}^{n \times n} \\
+\mathbf{J}^{\mathsf{S} \ominus \mathsf{T}}_{\mathsf{S}} = -\mathbf{J}^{\mathsf{S} \ominus \mathsf{T}}_{\mathsf{T}} &= \mathbf{I} && \in \mathbb{R}^{n \times n}
+\end{aligned}
+++++

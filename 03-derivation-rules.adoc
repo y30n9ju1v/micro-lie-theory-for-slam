@@ -1,0 +1,305 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-03]]
+== 미분 규칙과 야코비안
+
+우리가 흔히 사용하는 모든 다양체 latexmath:[\mathcal{M}]에 대해 **역원(inversion)**, **합성(composition)**, **지수 사상(exponentiation)**, **군 작용(action)**의 기본 야코비안을 닫힌 형식(closed form)으로 구할 수 있습니다.
+더 나아가 이 가운데 일부는 수반 행렬 latexmath:[\mathbf{Ad}_{\mathcal{X}}]과 연결되며, 따라서 수반 행렬은 미분 과정의 핵심 블록이 됩니다.
+latexmath:[\mathrm{Log}], latexmath:[\oplus], latexmath:[\ominus]에 대한 나머지 야코비안 공식도 이들로부터 손쉽게 유도할 수 있습니다.
+이 기본 형태, 즉 '블록'들을 한 번 구해 두면 그 외의 모든 야코비안은 연쇄 법칙(chain rule)을 통해 따라 나옵니다.
+
+아래에서 함께 다루는 **좌 야코비안(left Jacobian)**을 제외하면, 이 장에서 전개하는 모든 야코비안은 2장에서 정의한 우 야코비안(right Jacobian)입니다.
+여기서 제시하는 유도 흐름을 따라가면 관심 있는 독자라면 좌 야코비안도 어렵지 않게 직접 유도할 수 있습니다.
+직접 유도하지 않고 바로 변환하고 싶다면 2장의 좌·우 야코비안과 수반 행렬의 관계식을 그대로 사용하면 됩니다.
+
+[stem]
+++++
+\frac{{}^{\mathcal{E}}D f(\mathcal{X})}{D\mathcal{X}}
+= \mathbf{Ad}_{f(\mathcal{X})}\,\frac{{}^{\mathcal{X}}D f(\mathcal{X})}{D\mathcal{X}}\,\mathbf{Ad}_{\mathcal{X}}^{-1}
+++++
+
+이 장에서는 표기를 간결하게 하기 위해 latexmath:[\mathbf{J}^{f(\mathcal{X})}_{\mathcal{X}} \triangleq \frac{D f(\mathcal{X})}{D\mathcal{X}}]와 latexmath:[\mathbf{J}^{\mathcal{Y}}_{\mathcal{X}} \triangleq \frac{D\mathcal{Y}}{D\mathcal{X}}]를 사용합니다.
+또한 수반 행렬의 성질 latexmath:[\mathbf{Ad}_{\mathcal{X}^{-1}} = \mathbf{Ad}_{\mathcal{X}}^{-1}]에 따라, 실제 구현에서는 latexmath:[\mathbf{Ad}_{\mathcal{X}}^{-1}]보다 latexmath:[\mathbf{Ad}_{\mathcal{X}^{-1}}]을 계산하는 편이 유리하다는 점을 기억해 두시기 바랍니다.
+
+[[sec-jacs-chain-rule]]
+=== 연쇄 법칙
+
+latexmath:[\mathcal{Y} = f(\mathcal{X})]이고 latexmath:[\mathcal{Z} = g(\mathcal{Y})]일 때 latexmath:[\mathcal{Z} = g(f(\mathcal{X}))]입니다.
+이때 연쇄 법칙은 다음과 같이 단순하게 표현됩니다.
+
+[stem]
+++++
+\frac{D\mathcal{Z}}{D\mathcal{X}}
+= \frac{D\mathcal{Z}}{D\mathcal{Y}}\,\frac{D\mathcal{Y}}{D\mathcal{X}}
+\qquad \text{또는} \qquad
+\mathbf{J}^{\mathcal{Z}}_{\mathcal{X}}
+= \mathbf{J}^{\mathcal{Z}}_{\mathcal{Y}}\,\mathbf{J}^{\mathcal{Y}}_{\mathcal{X}}
+++++
+
+우 야코비안의 1차 선형 근사를 세 번 적용하여 이를 증명해 보겠습니다. 아래에서 화살표는 latexmath:[\boldsymbol{\tau} \to 0]일 때의 극한을 뜻합니다.
+
+[stem]
+++++
+\begin{aligned}
+g(f(\mathcal{X})) \oplus \mathbf{J}^{\mathcal{Z}}_{\mathcal{X}}\boldsymbol{\tau}
+\;\leftarrow\; g(f(\mathcal{X} \oplus \boldsymbol{\tau}))
+&\to g\left(f(\mathcal{X}) \oplus \mathbf{J}^{\mathcal{Y}}_{\mathcal{X}}\boldsymbol{\tau}\right) \\
+&\to g(f(\mathcal{X})) \oplus \mathbf{J}^{\mathcal{Z}}_{\mathcal{Y}}\mathbf{J}^{\mathcal{Y}}_{\mathcal{X}}\boldsymbol{\tau}
+\end{aligned}
+++++
+
+양쪽 극한을 비교하면 latexmath:[\mathbf{J}^{\mathcal{Z}}_{\mathcal{X}} = \mathbf{J}^{\mathcal{Z}}_{\mathcal{Y}}\mathbf{J}^{\mathcal{Y}}_{\mathcal{X}}]를 얻습니다.
+좌 야코비안과 교차(crossed) 야코비안에 대한 증명도 각각 해당하는 선형 근사식을 사용하면 동일하게 진행됩니다.
+다만 우·좌·교차 야코비안을 섞어 쓸 때는 다음과 같이 기준 좌표계(reference frame)까지 함께 연결해 주어야 합니다.
+
+[stem]
+++++
+\begin{aligned}
+\frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{E}}D\mathcal{X}}
+&= \frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{Y}}D\mathcal{Y}}\,\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}
+ = \frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{E}}D\mathcal{Y}}\,\frac{{}^{\mathcal{E}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}
+\\[6pt]
+\frac{{}^{\mathcal{E}}D\mathcal{Z}}{{}^{\mathcal{X}}D\mathcal{X}}
+&= \frac{{}^{\mathcal{E}}D\mathcal{Z}}{{}^{\mathcal{Y}}D\mathcal{Y}}\,\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{X}}D\mathcal{X}}
+ = \frac{{}^{\mathcal{E}}D\mathcal{Z}}{{}^{\mathcal{E}}D\mathcal{Y}}\,\frac{{}^{\mathcal{E}}D\mathcal{Y}}{{}^{\mathcal{X}}D\mathcal{X}}
+\end{aligned}
+++++
+
+첫 번째 식의 첫 번째 등식은 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} \to 0] 극한에서 교차 및 우 선형 근사를 적용하여 다음과 같이 증명할 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+g(f({}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X}))
+&\to g(f(\mathcal{X})) \oplus \frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{E}}D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau}
+\\
+g(f({}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X}))
+&\to g\!\left(f(\mathcal{X}) \oplus \frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau}\right)
+\\
+&\to g(f(\mathcal{X})) \oplus \frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{Y}}D\mathcal{Y}}\,\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau}
+\end{aligned}
+++++
+
+첫 번째 줄과 세 번째 줄의 우변을 비교하면 latexmath:[\frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{E}}D\mathcal{X}} = \frac{{}^{\mathcal{Z}}D\mathcal{Z}}{{}^{\mathcal{Y}}D\mathcal{Y}}\,\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}]가 바로 확인됩니다.
+
+[[sec-jacs-elementary]]
+=== 기본 야코비안 블록
+
+==== 역원
+
+우 야코비안의 정의로부터 역원 사상의 야코비안을 다음과 같이 정의합니다.
+
+[stem]
+++++
+\mathbf{J}^{\mathcal{X}^{-1}}_{\mathcal{X}}
+\triangleq \frac{{}^{\mathcal{X}}D\mathcal{X}^{-1}}{D\mathcal{X}}
+\in \mathbb{R}^{m \times m}
+++++
+
+지수 사상의 성질 latexmath:[\mathcal{X}\exp(\boldsymbol{\tau}^\wedge)\mathcal{X}^{-1} = \exp(\mathcal{X}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1})]과 수반 행렬의 정의 latexmath:[\mathbf{Ad}_{\mathcal{X}}\boldsymbol{\tau} = (\mathcal{X}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1})^\vee]를 이용하면 이 야코비안을 다음과 같이 구할 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{X}^{-1}}_{\mathcal{X}}
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\mathrm{Log}\!\left((\mathcal{X}^{-1})^{-1}(\mathcal{X}\,\mathrm{Exp}(\boldsymbol{\tau}))^{-1}\right)}{\boldsymbol{\tau}} \\
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\mathrm{Log}\!\left(\mathcal{X}\,\mathrm{Exp}(-\boldsymbol{\tau})\,\mathcal{X}^{-1}\right)}{\boldsymbol{\tau}} \\
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\left(\mathcal{X}(-\boldsymbol{\tau})^\wedge\mathcal{X}^{-1}\right)^\vee}{\boldsymbol{\tau}}
+ = -\mathbf{Ad}_{\mathcal{X}}
+\end{aligned}
+++++
+
+==== 합성
+
+합성 연산의 두 우 야코비안을 다음과 같이 정의합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{X}\circ\mathcal{Y}}_{\mathcal{X}}
+&\triangleq \frac{{}^{\mathcal{X}}D(\mathcal{X}\circ\mathcal{Y})}{D\mathcal{X}}
+\in \mathbb{R}^{m \times m}
+\\
+\mathbf{J}^{\mathcal{X}\circ\mathcal{Y}}_{\mathcal{Y}}
+&\triangleq \frac{{}^{\mathcal{Y}}D(\mathcal{X}\circ\mathcal{Y})}{D\mathcal{Y}}
+\in \mathbb{R}^{m \times m}
+\end{aligned}
+++++
+
+앞에서와 같은 지수 사상·수반 행렬의 성질과 latexmath:[\mathbf{Ad}_{\mathcal{Y}^{-1}} = \mathbf{Ad}_{\mathcal{Y}}^{-1}]를 이용하면 다음을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{X}\circ\mathcal{Y}}_{\mathcal{X}}
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\mathrm{Log}\!\left((\mathcal{X}\mathcal{Y})^{-1}(\mathcal{X}\,\mathrm{Exp}(\boldsymbol{\tau})\,\mathcal{Y})\right)}{\boldsymbol{\tau}} \\
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\mathrm{Log}\!\left(\mathcal{Y}^{-1}\,\mathrm{Exp}(\boldsymbol{\tau})\,\mathcal{Y}\right)}{\boldsymbol{\tau}} \\
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\left(\mathcal{Y}^{-1}\boldsymbol{\tau}^\wedge\mathcal{Y}\right)^\vee}{\boldsymbol{\tau}}
+ = \mathbf{Ad}_{\mathcal{Y}}^{-1}
+\\[6pt]
+\mathbf{J}^{\mathcal{X}\circ\mathcal{Y}}_{\mathcal{Y}}
+&= \lim_{\boldsymbol{\tau}\to 0} \frac{\mathrm{Log}\!\left((\mathcal{X}\mathcal{Y})^{-1}(\mathcal{X}\mathcal{Y}\,\mathrm{Exp}(\boldsymbol{\tau}))\right)}{\boldsymbol{\tau}}
+ = \mathbf{I}
+\end{aligned}
+++++
+
+==== 다양체 자체의 야코비안
+
+latexmath:[\boldsymbol{\tau} \in \mathbb{R}^m]에 대해 latexmath:[\mathcal{X} = \mathrm{Exp}(\boldsymbol{\tau})]의 우 야코비안을 **다양체 latexmath:[\mathcal{M}]의 우 야코비안(right Jacobian)**이라 정의합니다.
+
+[stem]
+++++
+\mathbf{J}_{r}(\boldsymbol{\tau})
+\triangleq \frac{{}^{\boldsymbol{\tau}}D\,\mathrm{Exp}(\boldsymbol{\tau})}{D\boldsymbol{\tau}}
+\in \mathbb{R}^{m \times m}
+++++
+
+우 야코비안은 인자 latexmath:[\boldsymbol{\tau}]의 미소 변화를 latexmath:[\mathrm{Exp}(\boldsymbol{\tau})]에서의 **국소(local)** 접공간 변화로 사상합니다.
+우 야코비안의 정의로부터 작은 latexmath:[\delta\boldsymbol{\tau}]에 대해 다음 근사식이 성립함을 쉽게 보일 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{Exp}(\boldsymbol{\tau} + \delta\boldsymbol{\tau})
+&\approx \mathrm{Exp}(\boldsymbol{\tau})\,\mathrm{Exp}\!\left(\mathbf{J}_{r}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}\right) \\
+\mathrm{Exp}(\boldsymbol{\tau})\,\mathrm{Exp}(\delta\boldsymbol{\tau})
+&\approx \mathrm{Exp}\!\left(\boldsymbol{\tau} + \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}\right) \\
+\mathrm{Log}\!\left(\mathrm{Exp}(\boldsymbol{\tau})\,\mathrm{Exp}(\delta\boldsymbol{\tau})\right)
+&\approx \boldsymbol{\tau} + \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}
+\end{aligned}
+++++
+
+이와 상보적으로 **다양체 latexmath:[\mathcal{M}]의 좌 야코비안(left Jacobian)**은 좌 미분을 사용해 다음과 같이 정의합니다.
+
+[stem]
+++++
+\mathbf{J}_{l}(\boldsymbol{\tau})
+\triangleq \frac{{}^{\mathcal{E}}D\,\mathrm{Exp}(\boldsymbol{\tau})}{D\boldsymbol{\tau}}
+\in \mathbb{R}^{m \times m}
+++++
+
+이에 따라 작은 latexmath:[\delta\boldsymbol{\tau}]에 대한 다음 근사식을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{Exp}(\boldsymbol{\tau} + \delta\boldsymbol{\tau})
+&\approx \mathrm{Exp}\!\left(\mathbf{J}_{l}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}\right)\mathrm{Exp}(\boldsymbol{\tau}) \\
+\mathrm{Exp}(\delta\boldsymbol{\tau})\,\mathrm{Exp}(\boldsymbol{\tau})
+&\approx \mathrm{Exp}\!\left(\boldsymbol{\tau} + \mathbf{J}_{l}^{-1}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}\right) \\
+\mathrm{Log}\!\left(\mathrm{Exp}(\delta\boldsymbol{\tau})\,\mathrm{Exp}(\boldsymbol{\tau})\right)
+&\approx \boldsymbol{\tau} + \mathbf{J}_{l}^{-1}(\boldsymbol{\tau})\,\delta\boldsymbol{\tau}
+\end{aligned}
+++++
+
+좌 야코비안은 인자 latexmath:[\boldsymbol{\tau}]의 미소 변화를 **전역(global)** 접공간, 즉 리 대수에서의 변화로 사상합니다.
+위 우 야코비안과 좌 야코비안의 첫 번째 근사식을 비교하면 수반 행렬을 통해 두 야코비안을 연결할 수 있습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathrm{Exp}(\boldsymbol{\tau})}
+= \mathbf{J}_{l}(\boldsymbol{\tau})\,\mathbf{J}_{r}^{-1}(\boldsymbol{\tau})
+++++
+
+또한 연쇄 법칙을 적용하면 latexmath:[\mathbf{J}_{r}]와 latexmath:[\mathbf{J}_{l}] 사이의 다음 대칭 관계도 성립합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}_{r}(-\boldsymbol{\tau})
+&\triangleq \mathbf{J}^{\mathrm{Exp}(-\boldsymbol{\tau})}_{-\boldsymbol{\tau}}
+ = \mathbf{J}^{\mathrm{Exp}(-\boldsymbol{\tau})}_{\boldsymbol{\tau}}\,\mathbf{J}^{\boldsymbol{\tau}}_{-\boldsymbol{\tau}}
+ = \mathbf{J}^{\mathrm{Exp}(\boldsymbol{\tau})^{-1}}_{\boldsymbol{\tau}}(-\mathbf{I}) \\
+&= -\mathbf{J}^{\mathrm{Exp}(\boldsymbol{\tau})^{-1}}_{\mathrm{Exp}(\boldsymbol{\tau})}\,\mathbf{J}^{\mathrm{Exp}(\boldsymbol{\tau})}_{\boldsymbol{\tau}}
+ = \mathbf{Ad}_{\mathrm{Exp}(\boldsymbol{\tau})}\,\mathbf{J}_{r}(\boldsymbol{\tau}) \\
+&= \mathbf{J}_{l}(\boldsymbol{\tau})
+\end{aligned}
+++++
+
+실무에서 자주 쓰이는 대표 다양체들에 대해서는 latexmath:[\mathbf{J}_{r}], latexmath:[\mathbf{J}_{r}^{-1}], latexmath:[\mathbf{J}_{l}], latexmath:[\mathbf{J}_{l}^{-1}]의 닫힌 형식이 이미 알려져 있습니다.
+각 군별 공식은 부록 A–E를 참고하시기 바랍니다.
+
+==== 군 작용
+
+latexmath:[\mathcal{X} \in \mathcal{M}]이고 latexmath:[v \in \mathcal{V}]일 때 군 작용의 우 야코비안을 다음과 같이 정의합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{X}\cdot v}_{\mathcal{X}}
+&\triangleq \frac{{}^{\mathcal{X}}D(\mathcal{X}\cdot v)}{D\mathcal{X}}
+\\
+\mathbf{J}^{\mathcal{X}\cdot v}_{v}
+&\triangleq \frac{{}^{v}D(\mathcal{X}\cdot v)}{Dv}
+\end{aligned}
+++++
+
+군 작용은 작용 대상 집합 latexmath:[\mathcal{V}]에 따라 달라지므로 일반화된 닫힌 식을 쓸 수 없습니다.
+각 군과 작용 대상별 구체적인 식은 부록 A–E에서 확인할 수 있습니다.
+
+[[sec-jacs-deduced]]
+=== 유용한 유도 야코비안 블록
+
+==== Log 사상
+
+latexmath:[\boldsymbol{\tau} = \mathrm{Log}(\mathcal{X})]라 할 때, 우 야코비안의 세 번째 근사식 latexmath:[\mathrm{Log}(\mathrm{Exp}(\boldsymbol{\tau})\mathrm{Exp}(\delta\boldsymbol{\tau})) \approx \boldsymbol{\tau} + \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\delta\boldsymbol{\tau}]로부터 다음을 바로 얻습니다.
+
+[stem]
+++++
+\mathbf{J}^{\mathrm{Log}(\mathcal{X})}_{\mathcal{X}}
+= \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})
+++++
+
+==== 플러스와 마이너스
+
+우 플러스 연산 latexmath:[\mathcal{X} \oplus \boldsymbol{\tau} = \mathcal{X} \circ \mathrm{Exp}(\boldsymbol{\tau})]에 연쇄 법칙과 앞서 구한 블록들을 적용하면 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{X}\oplus\boldsymbol{\tau}}_{\mathcal{X}}
+&= \mathbf{J}^{\mathcal{X}\circ(\mathrm{Exp}(\boldsymbol{\tau}))}_{\mathcal{X}}
+ = \mathbf{Ad}_{\mathrm{Exp}(\boldsymbol{\tau})}^{-1}
+\\
+\mathbf{J}^{\mathcal{X}\oplus\boldsymbol{\tau}}_{\boldsymbol{\tau}}
+&= \mathbf{J}^{\mathcal{X}\circ(\mathrm{Exp}(\boldsymbol{\tau}))}_{\mathrm{Exp}(\boldsymbol{\tau})}\,\mathbf{J}^{\mathrm{Exp}(\boldsymbol{\tau})}_{\boldsymbol{\tau}}
+ = \mathbf{J}_{r}(\boldsymbol{\tau})
+\end{aligned}
+++++
+
+그리고 latexmath:[\mathcal{Z} = \mathcal{X}^{-1} \circ \mathcal{Y}], latexmath:[\boldsymbol{\tau} = \mathcal{Y} \ominus \mathcal{X} = \mathrm{Log}(\mathcal{Z})]라 두면 우 마이너스 연산의 야코비안은 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{Y}\ominus\mathcal{X}}_{\mathcal{X}}
+&= \mathbf{J}^{\mathrm{Log}(\mathcal{Z})}_{\mathcal{Z}}\,\mathbf{J}^{\mathcal{Z}}_{\mathcal{X}^{-1}}\,\mathbf{J}^{\mathcal{X}^{-1}}_{\mathcal{X}}
+ = -\mathbf{J}_{l}^{-1}(\boldsymbol{\tau})
+\\
+\mathbf{J}^{\mathcal{Y}\ominus\mathcal{X}}_{\mathcal{Y}}
+&= \mathbf{J}^{\mathrm{Log}(\mathcal{Z})}_{\mathcal{Z}}\,\mathbf{J}^{\mathcal{Z}}_{\mathcal{Y}}
+ = \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})
+\end{aligned}
+++++
+
+이 가운데 첫 번째 식은 앞선 결과들(latexmath:[\mathrm{Log}], 합성, 역원의 야코비안, 수반 행렬 성질, 그리고 좌·우 야코비안 관계)을 차례로 대입하여 다음과 같이 증명됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathcal{Y}\ominus\mathcal{X}}_{\mathcal{X}}
+&= \mathbf{J}^{\mathrm{Log}(\mathcal{X}^{-1}\circ\mathcal{Y})}_{(\mathcal{X}^{-1}\circ\mathcal{Y})}\,
+   \mathbf{J}^{(\mathcal{X}^{-1}\circ\mathcal{Y})}_{\mathcal{X}^{-1}}\,
+   \mathbf{J}^{\mathcal{X}^{-1}}_{\mathcal{X}}
+\\
+&= \mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\,\mathbf{Ad}_{\mathcal{Y}}^{-1}\,(-\mathbf{Ad}_{\mathcal{X}})
+\\
+&= -\mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\,\mathbf{Ad}_{\mathcal{Y}^{-1}\mathcal{X}}
+\\
+&= -\mathbf{J}_{r}^{-1}(\boldsymbol{\tau})\,\mathbf{Ad}_{\mathrm{Exp}(\boldsymbol{\tau})}^{-1}
+\\
+&= -\mathbf{J}_{l}^{-1}(\boldsymbol{\tau})
+\end{aligned}
+++++

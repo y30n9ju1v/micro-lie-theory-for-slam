@@ -1,0 +1,141 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[app-so2]]
+[appendix]
+== 2D 회전 군 SO(2)
+
+이 부록에서는 평면(2D) 회전 군인 latexmath:[S^1]과 latexmath:[SO(2)]의 주요 공식을 함께 정리합니다.
+
+리 군(Lie group) latexmath:[S^1]은 복소수 곱셈을 군 연산으로 갖는 단위 복소수의 군입니다. 그 위상은 단위원(단위 1-구면)이며, 이 때문에 latexmath:[S^1]이라는 이름을 갖습니다. 군 원소, 리 대수(Lie algebra) 원소, 접벡터(tangent vector) 원소는 다음과 같은 형태를 갖습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{z} &= \cos\theta + i\sin\theta, &
+\tau^\wedge &= i\theta, &
+\tau &= \theta
+\end{aligned}
+++++
+
+역원과 합성은 각각 켤레 복소수 latexmath:[\mathbf{z}^{-1} = \mathbf{z}^*]와 복소수 곱셈 latexmath:[\mathbf{z}_a \circ \mathbf{z}_b = \mathbf{z}_a \mathbf{z}_b]로 수행됩니다.
+
+군 latexmath:[SO(2)]는 행렬 곱셈을 군 연산으로 갖는 평면상의 특수 직교 행렬(회전 행렬) 군입니다. 군 원소, 리 대수 원소, 접벡터 원소는 다음과 같은 형태를 갖습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{R} &= \begin{bmatrix}
+\cos\theta & -\sin\theta \\
+\sin\theta & \cos\theta
+\end{bmatrix}, &
+\tau^\wedge &= [\theta]_\times \triangleq \begin{bmatrix}
+0 & -\theta \\
+\theta & 0
+\end{bmatrix}, &
+\tau &= \theta
+\end{aligned}
+++++
+
+역원과 합성은 각각 전치 latexmath:[\mathbf{R}^{-1} = \mathbf{R}^\top]와 행렬 곱셈 latexmath:[\mathbf{R}_a \circ \mathbf{R}_b = \mathbf{R}_a \mathbf{R}_b]로 수행됩니다.
+
+두 군은 모두 2차원 벡터를 회전시키며, 동형(isomorphic)인 접공간(tangent space)을 갖습니다. 따라서 여기서는 두 군을 함께 다룹니다.
+
+=== 지수 사상과 로그 사상 (Exp 및 Log)
+
+지수 사상(latexmath:[\operatorname{Exp}])과 로그 사상(latexmath:[\operatorname{Log}])은 latexmath:[S^1]의 단위 복소수와 latexmath:[SO(2)]의 회전 행렬 모두에 대해 정의할 수 있습니다. latexmath:[S^1]에서는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{z} = \operatorname{Exp}(\theta) &= \cos\theta + i\sin\theta && \in \mathbb{C} \\
+\theta = \operatorname{Log}(\mathbf{z}) &= \arctan(\operatorname{Im}(\mathbf{z}), \operatorname{Re}(\mathbf{z})) && \in \mathbb{R}
+\end{aligned}
+++++
+
+여기서 첫 번째 식은 오일러 공식(Euler formula)입니다. latexmath:[SO(2)]에서는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{R} = \operatorname{Exp}(\theta) &= \begin{bmatrix}
+\cos\theta & -\sin\theta \\
+\sin\theta & \cos\theta
+\end{bmatrix} && \in \mathbb{R}^{2 \times 2} \\
+\theta = \operatorname{Log}(\mathbf{R}) &= \arctan(r_{21}, r_{11}) && \in \mathbb{R}
+\end{aligned}
+++++
+
+[NOTE]
+====
+구현 시 latexmath:[\arctan(y, x)]는 부호를 고려하는 4사분면 역탄젠트 함수(C/Python의 ``atan2(y, x)``)를 의미합니다. 미소 각도 latexmath:[\theta \to 0]에서는 latexmath:[\operatorname{Exp}(\theta) \approx \mathbf{I} + [\theta\]_\times]로 근사할 수 있습니다.
+====
+
+=== 역원, 합성, 지수 사상 성질
+
+표현에 구애받지 않는 일반 2D 회전 원소를 산세리프체 latexmath:[\mathsf{Q}, \mathsf{R}]로 표기하겠습니다. 그러면 다음이 성립합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathsf{R}(\theta)^{-1} &= \mathsf{R}(-\theta) \\
+\mathsf{Q} \circ \mathsf{R} &= \mathsf{R} \circ \mathsf{Q}
+\end{aligned}
+++++
+
+즉, 평면 회전은 **가환적**(commutative)입니다. 이로부터 다음 성질이 곧바로 유도됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\operatorname{Exp}(\theta_1 + \theta_2) &= \operatorname{Exp}(\theta_1) \circ \operatorname{Exp}(\theta_2) \\
+\operatorname{Log}(\mathsf{Q} \circ \mathsf{R}) &= \operatorname{Log}(\mathsf{Q}) + \operatorname{Log}(\mathsf{R}) \\
+\mathsf{Q} \ominus \mathsf{R} &= \theta_Q - \theta_R
+\end{aligned}
+++++
+
+=== 야코비안 블록
+
+우리가 정의한 미분은 접벡터 공간 사이의 사상이며, latexmath:[S^1]과 latexmath:[SO(2)]의 평면 회전 다양체(manifold)는 동일한 접공간(latexmath:[\theta = \operatorname{Log}(\mathbf{z}) = \operatorname{Log}(\mathbf{R})])을 공유합니다. 따라서 야코비안은 사용한 표현(latexmath:[\mathbf{z}] 또는 latexmath:[\mathbf{R}])과 무관합니다.
+
+[[app-so2-jacs]]
+==== 수반 행렬과 자명한 야코비안
+
+2장의 야코비안 정의, 3장의 기본 야코비안 규칙, 그리고 위 성질로부터 다음 스칼라 미분 블록들은 모두 자명해집니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{Ad}_{\mathsf{R}} &= 1 && \in \mathbb{R} \\
+\mathbf{J}^{\mathsf{R}^{-1}}_{\mathsf{R}} &= -1 && \in \mathbb{R} \\
+\mathbf{J}^{\mathsf{Q} \circ \mathsf{R}}_{\mathsf{Q}} = \mathbf{J}^{\mathsf{Q} \circ \mathsf{R}}_{\mathsf{R}} &= 1 && \in \mathbb{R} \\
+\mathbf{J}_r(\theta) = \mathbf{J}_l(\theta) &= 1 && \in \mathbb{R} \\
+\mathbf{J}^{\mathsf{R} \oplus \theta}_{\mathsf{R}} = \mathbf{J}^{\mathsf{R} \oplus \theta}_{\theta} &= 1 && \in \mathbb{R} \\
+\mathbf{J}^{\mathsf{Q} \ominus \mathsf{R}}_{\mathsf{Q}} = -\mathbf{J}^{\mathsf{Q} \ominus \mathsf{R}}_{\mathsf{R}} &= 1 && \in \mathbb{R}
+\end{aligned}
+++++
+
+==== 회전 작용 (Rotation Action)
+
+2차원 벡터 latexmath:[\mathbf{v} \in \mathbb{R}^2]에 대한 회전 작용 latexmath:[\mathsf{R} \cdot \mathbf{v}]의 야코비안은 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathsf{R} \cdot \mathbf{v}}_{\mathsf{R}}
+&= \lim_{\theta \to 0} \frac{\mathbf{R}\operatorname{Exp}(\theta)\mathbf{v} - \mathbf{R}\mathbf{v}}{\theta} \\
+&= \lim_{\theta \to 0} \frac{\mathbf{R}(\mathbf{I} + [\theta]_\times)\mathbf{v} - \mathbf{R}\mathbf{v}}{\theta} \\
+&= \lim_{\theta \to 0} \frac{\mathbf{R}[\theta]_\times\mathbf{v}}{\theta}
+ = \mathbf{R}[1]_\times\mathbf{v} && \in \mathbb{R}^{2 \times 1}
+\end{aligned}
+++++
+
+그리고 벡터 latexmath:[\mathbf{v}]에 대한 야코비안은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{J}^{\mathsf{R} \cdot \mathbf{v}}_{\mathbf{v}}
+= \frac{D(\mathbf{R}\mathbf{v})}{D\mathbf{v}}
+= \mathbf{R} \quad \in \mathbb{R}^{2 \times 2}
+++++

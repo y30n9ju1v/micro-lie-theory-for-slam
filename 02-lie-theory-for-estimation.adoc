@@ -1,0 +1,825 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-02]]
+== 상태 추정을 위한 리 이론
+
+=== 리 군
+
+[[fig-manifold-tg]]
+.다양체 latexmath:[\mathcal{M}]와 점 latexmath:[\mathcal{X}]에서 접하는 벡터 공간 latexmath:[T_{\mathcal{X}}\mathcal{M}](이 그림에서는 latexmath:[\cong \mathbb{R}^2]), 그리고 이해를 돕기 위한 단면도. 속도 원소 latexmath:[\dot{\mathcal{X}} = \partial\mathcal{X}/\partial t]는 다양체 latexmath:[\mathcal{M}] 자체가 아니라 접공간 latexmath:[T_{\mathcal{X}}\mathcal{M}]에 속합니다.
+image::manifold_tg.png[다양체와 접공간,width=80%,align=center]
+
+리 군(Lie group)은 **군**(group)과 **매끄러운 다양체**(smooth manifold)라는 두 개념을 하나의 구조로 결합합니다. 즉, 리 군 latexmath:[\mathcal{G}]는 원소들이 군 공리를 만족하는 매끄러운 다양체입니다. 두 개념을 하나로 합치기에 앞서 각각을 간단히 살펴보겠습니다.
+
+한편으로 미분 가능하거나 **매끄러운 다양체**는 국소적으로 선형 공간과 닮은 위상 공간입니다. 독자는 다양체를 고차원 공간에 매립된, 모서리나 뾰족한 부분이 없는 매끄럽고 굽은 (초)곡면으로 떠올리면 됩니다(<<fig-manifold-tg>> 참조). 로보틱스에서는 상태 벡터가 이 곡면 위에서 움직인다고 말하며, 곧 다양체는 상태에 부과된 제약 조건을 기술하거나 그 제약 조건에 의해 정의됩니다. 예를 들어 단위 노름(unit norm) 제약을 만족하는 벡터들은 반지름이 1인 구면 다양체를 이룹니다. 다양체의 매끄러움 덕분에 각 점마다 유일한 접공간(tangent space)이 존재합니다. 이 접공간은 미적분을 수행할 수 있는 선형 벡터 공간입니다.
+
+다른 한편으로 **군**(group) latexmath:[(\mathcal{G}, \circ)]은 집합 latexmath:[\mathcal{G}]와 합성 연산 latexmath:[\circ]의 쌍으로, 임의의 원소 latexmath:[\mathcal{X}, \mathcal{Y}, \mathcal{Z} \in \mathcal{G}]에 대해 다음 네 가지 공리를 만족합니다.
+
+* **연산 latexmath:[\circ]에 대한 닫힘(closure)**: latexmath:[\mathcal{X} \circ \mathcal{Y} \in \mathcal{G}]
+* **항등원(identity) latexmath:[\mathcal{E}]**: latexmath:[\mathcal{E} \circ \mathcal{X} = \mathcal{X} \circ \mathcal{E} = \mathcal{X}]
+* **역원(inverse) latexmath:[\mathcal{X}^{-1}]**: latexmath:[\mathcal{X}^{-1} \circ \mathcal{X} = \mathcal{X} \circ \mathcal{X}^{-1} = \mathcal{E}]
+* **결합법칙(associativity)**: latexmath:[(\mathcal{X} \circ \mathcal{Y}) \circ \mathcal{Z} = \mathcal{X} \circ (\mathcal{Y} \circ \mathcal{Z})]
+
+**리 군**에서는 다양체가 어느 점에서 보아도 똑같이 생겼으므로(예: 구면의 표면, <<ex-S1>>과 <<ex-S3-intro>> 참조) 모든 점의 접공간이 서로 같은 구조를 갖습니다. 군 구조 때문에 다양체 위 두 원소의 합성은 여전히 다양체 위에 머물며(닫힘 공리), 각 원소의 역원 역시 다양체 안에 존재합니다(역원 공리). 이 가운데 특별한 원소가 항등원 latexmath:[\mathcal{E}]이며, 따라서 특별한 접공간이 항등원에서의 접공간입니다. 우리는 이것을 해당 리 군의 **리 대수**(Lie algebra)라고 부릅니다. 요컨대 리 군은 매끄러운 다양체가 지닌 국소적 성질(미적분 가능)과 군이 지닌 대역적 성질(멀리 떨어진 원소들의 비선형 합성 가능)을 하나로 결합합니다.
+
+[[fig-manifold-z]]
+.latexmath:[S^1] 다양체는 복소평면 latexmath:[\mathbb{C}] 안의 단위원(파란색)으로, 단위 복소수 latexmath:[\mathbf{z}^*\mathbf{z} = 1]이 사는 공간입니다. 리 대수 latexmath:[\mathfrak{s}^1 = T_{\mathcal{E}}S^1]은 순허수 직선 latexmath:[i\mathbb{R}](빨간색)이며, 임의의 접공간 latexmath:[TS^1]은 실직선 latexmath:[\mathbb{R}](빨간색)과 동형입니다. 접벡터(빨간색 선분)는 다양체 둘레로 감겨 원호(파란색 호)를 만듭니다. 사상 latexmath:[\exp]와 latexmath:[\log](화살표)는 latexmath:[i\mathbb{R}]의 원소와 latexmath:[S^1]의 원소(파란색 호)를 서로 감고 풀어 대응시킵니다. 단위 복소수 사이의 증분은 합성과 지수 사상을 통해 접공간에 표현됩니다(이를 위해 뒤에서 특수 연산자 latexmath:[\oplus, \ominus]를 정의합니다). 자세한 설명은 본문을, 유사한 군의 예시는 <<fig-manifold-q>>를 참조하십시오.
+image::manifold_z.png[S1 다양체와 지수/로그 사상,width=85%,align=center]
+
+[[ex-S1]]
+.단위 복소수 군 latexmath:[S^1]
+====
+가장 시각화하기 쉬운 첫 번째 리 군 예시는 복소수 곱셈에 대한 단위 복소수 군입니다(<<fig-manifold-z>>). 단위 복소수는 latexmath:[\mathbf{z} = \cos\theta + i\sin\theta] 꼴을 갖습니다.
+
+* **작용(Action)**: 벡터 latexmath:[\mathbf{x} = x + iy]는 복소수 곱셈 latexmath:[\mathbf{x}' = \mathbf{z}\mathbf{x}]를 통해 평면에서 각도 latexmath:[\theta]만큼 회전합니다.
+* **군 성질(Group facts)**: 단위 복소수끼리의 곱은 여전히 단위 복소수이며, 항등원은 latexmath:[1], 역원은 켤레 복소수 latexmath:[\mathbf{z}^*]입니다.
+* **다양체 성질(Manifold facts)**: 단위 노름 제약은 복소평면 위의 단위원(1차원 구면으로 볼 수 있어 latexmath:[S^1]이라 부름)을 정의합니다. 이는 2차원 공간 안에 놓인 1자유도(1-DoF) 곡선입니다. 단위 복소수는 시간에 따라 이 원 위를 움직입니다. 이 군(원)은 국소적으로는 선형 공간(접선)과 닮았지만, 대역적으로는 그렇지 않습니다.
+====
+
+[[fig-manifold-q,그림 2-3]]
+.latexmath:[S^3] 다양체는 사원수 4차원 공간 latexmath:[\mathbb{H}] 안의 단위 3-구면(파란색)으로, 단위 사원수 latexmath:[\mathbf{q}^*\mathbf{q} = 1]이 사는 공간입니다. 리 대수는 순허수 사원수 공간 latexmath:[ix + jy + kz \in \mathbb{H}_p]으로 초평면 latexmath:[\mathbb{R}^3](빨간색 격자)과 동형이며, 다른 임의의 접공간 latexmath:[TS^3]도 latexmath:[\mathbb{R}^3]과 동형입니다. 접벡터(빨간색 선분)는 대원 또는 **측지선**(geodesic, 점선)을 따라 다양체에 감깁니다. 가운데와 오른쪽 그림은 이 측지선을 따라 자른 단면도를 보여줍니다(<<fig-manifold-z>>의 latexmath:[S^1]과 매우 닮았다는 점에 주목하십시오). 사상 latexmath:[\exp]와 latexmath:[\log](화살표)는 latexmath:[\mathbb{H}_p]의 원소와 latexmath:[S^3]의 원소(파란색 호)를 서로 감고 풉니다. 사원수 사이의 증분은 연산자 latexmath:[\oplus, \ominus]를 통해 접공간에서 표현됩니다(본문 참조).
+image::manifold_q.png[S3 다양체와 단위 사원수,width=90%,align=center]
+
+[[ex-S3-intro,예제 2]]
+.단위 사원수 군 latexmath:[S^3]
+====
+비교적 시각화하기 쉬운 두 번째 리 군 예시는 사원수 곱셈에 대한 단위 사원수 군입니다(<<fig-manifold-q>>). 단위 사원수는 latexmath:[\mathbf{q} = \cos(\theta/2) + \mathbf{u}\sin(\theta/2)] 꼴을 가지며, 여기서 latexmath:[\mathbf{u} = iu_x + ju_y + ku_z]는 단위 회전축이고 latexmath:[\theta]는 회전각입니다.
+
+* **작용(Action)**: 벡터 latexmath:[\mathbf{x} = ix + jy + kz]는 이중 사원수 곱 latexmath:[\mathbf{x}' = \mathbf{q}\mathbf{x}\mathbf{q}^*]를 통해 3D 공간에서 단위축 latexmath:[\mathbf{u}]를 중심으로 각도 latexmath:[\theta]만큼 회전합니다.
+* **군 성질(Group facts)**: 단위 사원수끼리의 곱은 여전히 단위 사원수이며, 항등원은 latexmath:[1], 역원은 켤레 사원수 latexmath:[\mathbf{q}^*]입니다.
+* **다양체 성질(Manifold facts)**: 단위 노름 제약은 4차원 공간 안의 3차원 구면 곡면인 3-구면(3-sphere) latexmath:[S^3] 다양체를 정의합니다. 단위 사원수는 시간에 따라 이 곡면 위를 움직입니다. 이 군(구면)은 국소적으로는 선형 공간(접초평면 latexmath:[\mathbb{R}^3 \subset \mathbb{R}^4])과 닮았지만, 대역적으로는 그렇지 않습니다.
+====
+
+=== 군 작용
+
+중요하게도 리 군은 다른 집합의 원소를 변환하여 회전, 평행이동, 스케일링 및 이들의 조합을 만들어 내는 힘을 지닙니다. 이러한 변환은 2D와 3D 모두에서 로보틱스에 폭넓게 활용됩니다.
+
+리 군 latexmath:[\mathcal{M}]과 집합 latexmath:[\mathcal{V}]가 주어졌을 때, 원소 latexmath:[\mathcal{X} \in \mathcal{M}]이 latexmath:[v \in \mathcal{V}]에 미치는 **작용**(action)을 latexmath:[\mathcal{X} \cdot v]로 표기합니다.
+
+[stem]
+++++
+\cdot : \mathcal{M} \times \mathcal{V} \to \mathcal{V} ; \quad (\mathcal{X}, v) \mapsto \mathcal{X} \cdot v .
+++++
+
+연산 latexmath:[\cdot]이 군 작용이 되려면 다음 두 공리를 만족해야 합니다.
+
+* **항등성(Identity)**: latexmath:[\mathcal{E} \cdot v = v]
+* **호환성(Compatibility)**: latexmath:[(\mathcal{X} \circ \mathcal{Y}) \cdot v = \mathcal{X} \cdot (\mathcal{Y} \cdot v)]
+
+대표적인 예는 회전 행렬 군 latexmath:[SO(n)], 단위 사원수 군, 강체 운동 군 latexmath:[SE(n)]입니다. 각 군이 벡터에 미치는 작용은 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+SO(n) &: \text{rotation matrix} & \mathbf{R} \cdot \mathbf{x} &\triangleq \mathbf{R}\mathbf{x} \\
+SE(n) &: \text{Euclidean matrix} & \mathbf{H} \cdot \mathbf{x} &\triangleq \mathbf{R}\mathbf{x} + \mathbf{t} \\
+S^1 &: \text{unit complex} & \mathbf{z} \cdot \mathbf{x} &\triangleq \mathbf{z}\mathbf{x} \\
+S^3 &: \text{unit quaternion} & \mathbf{q} \cdot \mathbf{x} &\triangleq \mathbf{q}\mathbf{x}\mathbf{q}^*
+\end{aligned}
+++++
+
+보다 자세한 정리는 <<tab-manifolds>>와 부록 A–E를 참조하십시오.
+
+[[tab-manifolds]]
+.2D 및 3D 운동에서 대표적으로 사용되는 리 군들(자명한 latexmath:[\mathbb{R}^n] 포함). 전체 공식은 부록 A–E 참조. (latexmath:[SO(n)]과 latexmath:[SE(n)]의 회전 블록 latexmath:[\mathbf{R}]은 latexmath:[\mathbf{R}^\top \mathbf{R} = \mathbf{I}]에 더해 latexmath:[\det(\mathbf{R}) = 1]을 만족합니다.)
+[cols="1.3,1.2,0.7,0.7,1.6,1.4,1.9,1.2,1.9,1.1,1.3",options="header"]
+|===
+| 설명 | 리 군 latexmath:[(\mathcal{M}, \circ)] | 크기 | 차원 | 원소 latexmath:[\mathcal{X}\in\mathcal{M}] | 제약 조건 | latexmath:[\boldsymbol{\tau}^\wedge \in \mathfrak{m}] | latexmath:[\boldsymbol{\tau} \in \mathbb{R}^m] | latexmath:[\mathrm{Exp}(\boldsymbol{\tau})] | 합성 | 작용
+
+| latexmath:[n]-D 벡터
+| latexmath:[\mathbb{R}^n, +]
+| latexmath:[n]
+| latexmath:[n]
+| latexmath:[\mathbf{v}\in\mathbb{R}^n]
+| latexmath:[\mathbf{v}-\mathbf{v}=\mathbf{0}]
+| latexmath:[\mathbf{v}\in\mathbb{R}^n]
+| latexmath:[\mathbf{v}\in\mathbb{R}^n]
+| latexmath:[\mathbf{v}=\exp(\mathbf{v})]
+| latexmath:[\mathbf{v}_1+\mathbf{v}_2]
+| latexmath:[\mathbf{v}+\mathbf{x}]
+
+| 원
+| latexmath:[S^1, \cdot]
+| 2
+| 1
+| latexmath:[\mathbf{z}\in\mathbb{C}]
+| latexmath:[\mathbf{z}^*\mathbf{z}=1]
+| latexmath:[i\theta\in i\mathbb{R}]
+| latexmath:[\theta\in\mathbb{R}]
+| latexmath:[\mathbf{z}=\exp(i\theta)]
+| latexmath:[\mathbf{z}_1\mathbf{z}_2]
+| latexmath:[\mathbf{z}\mathbf{x}]
+
+| 2D 회전
+| latexmath:[SO(2), \cdot]
+| 4
+| 1
+| latexmath:[\mathbf{R}]
+| latexmath:[\mathbf{R}^\top\mathbf{R}=\mathbf{I}]
+| latexmath:[[\theta\]_\times\in\mathfrak{so}(2)]
+| latexmath:[\theta\in\mathbb{R}]
+| latexmath:[\mathbf{R}=\exp([\theta\]_\times)]
+| latexmath:[\mathbf{R}_1\mathbf{R}_2]
+| latexmath:[\mathbf{R}\mathbf{x}]
+
+| 2D 강체 운동
+| latexmath:[SE(2), \cdot]
+| 9
+| 3
+| latexmath:[\mathbf{M}=\begin{bmatrix}\mathbf{R}&\mathbf{t}\\\mathbf{0}&1\end{bmatrix}]
+| latexmath:[\mathbf{R}^\top\mathbf{R}=\mathbf{I}]
+| latexmath:[\begin{bmatrix}[\theta\]_\times&\boldsymbol{\rho}\\\mathbf{0}&0\end{bmatrix}\in\mathfrak{se}(2)]
+| latexmath:[\begin{bmatrix}\boldsymbol{\rho}\\\theta\end{bmatrix}\in\mathbb{R}^3]
+| latexmath:[\exp\!\left(\begin{bmatrix}[\theta\]_\times&\boldsymbol{\rho}\\\mathbf{0}&0\end{bmatrix}\right)]
+| latexmath:[\mathbf{M}_1\mathbf{M}_2]
+| latexmath:[\mathbf{R}\mathbf{x}+\mathbf{t}]
+
+| 3-구면
+| latexmath:[S^3, \cdot]
+| 4
+| 3
+| latexmath:[\mathbf{q}\in\mathbb{H}]
+| latexmath:[\mathbf{q}^*\mathbf{q}=1]
+| latexmath:[\boldsymbol{\theta}/2\in\mathbb{H}_p]
+| latexmath:[\boldsymbol{\theta}\in\mathbb{R}^3]
+| latexmath:[\mathbf{q}=\exp(\mathbf{u}\theta/2)]
+| latexmath:[\mathbf{q}_1\mathbf{q}_2]
+| latexmath:[\mathbf{q}\mathbf{x}\mathbf{q}^*]
+
+| 3D 회전
+| latexmath:[SO(3), \cdot]
+| 9
+| 3
+| latexmath:[\mathbf{R}]
+| latexmath:[\mathbf{R}^\top\mathbf{R}=\mathbf{I}]
+| latexmath:[[\boldsymbol{\theta}\]_\times\in\mathfrak{so}(3)]
+| latexmath:[\boldsymbol{\theta}\in\mathbb{R}^3]
+| latexmath:[\mathbf{R}=\exp([\boldsymbol{\theta}\]_\times)]
+| latexmath:[\mathbf{R}_1\mathbf{R}_2]
+| latexmath:[\mathbf{R}\mathbf{x}]
+
+| 3D 강체 운동
+| latexmath:[SE(3), \cdot]
+| 16
+| 6
+| latexmath:[\mathbf{M}=\begin{bmatrix}\mathbf{R}&\mathbf{t}\\\mathbf{0}&1\end{bmatrix}]
+| latexmath:[\mathbf{R}^\top\mathbf{R}=\mathbf{I}]
+| latexmath:[\begin{bmatrix}[\boldsymbol{\theta}\]_\times&\boldsymbol{\rho}\\\mathbf{0}&0\end{bmatrix}\in\mathfrak{se}(3)]
+| latexmath:[\begin{bmatrix}\boldsymbol{\rho}\\\boldsymbol{\theta}\end{bmatrix}\in\mathbb{R}^6]
+| latexmath:[\exp\!\left(\begin{bmatrix}[\boldsymbol{\theta}\]_\times&\boldsymbol{\rho}\\\mathbf{0}&0\end{bmatrix}\right)]
+| latexmath:[\mathbf{M}_1\mathbf{M}_2]
+| latexmath:[\mathbf{R}\mathbf{x}+\mathbf{t}]
+|===
+
+군 합성은 자기 자신에 대한 군 작용 latexmath:[\circ : \mathcal{M} \times \mathcal{M} \to \mathcal{M}]으로 볼 수도 있습니다. 또 다른 흥미로운 작용은 <<sec-adjoint>>에서 다룰 **수반 작용**(adjoint action)입니다.
+
+=== 접공간과 리 대수
+
+리 군의 다양체 latexmath:[\mathcal{M}] 위를 움직이는 점 latexmath:[\mathcal{X}(t)]가 있을 때, 그 속도 latexmath:[\dot{\mathcal{X}} = \partial\mathcal{X}/\partial t]는 점 latexmath:[\mathcal{X}]에서 latexmath:[\mathcal{M}]에 접하는 공간(<<fig-manifold-tg>> 참조)에 속하며, 이를 latexmath:[T_{\mathcal{X}}\mathcal{M}]으로 표기합니다. 다양체가 매끄럽기 때문에(모서리나 뾰족한 부분이 없으므로) 모든 점마다 유일한 접공간이 존재합니다. 이러한 접공간의 구조는 어느 점에서나 동일합니다.
+
+==== 리 대수 latexmath:[\mathfrak{m}]
+
+항등원에서의 접공간 latexmath:[T_{\mathcal{E}}\mathcal{M}]을 latexmath:[\mathcal{M}]의 **리 대수**(Lie algebra)라 부르며 latexmath:[\mathfrak{m}]으로 표기합니다.
+
+[stem]
+++++
+\mathfrak{m} \triangleq T_{\mathcal{E}}\mathcal{M} .
+++++
+
+모든 리 군은 대응하는 리 대수를 갖습니다. 리 군과 그 리 대수의 관계는 다음 세 가지 핵심 사실로 요약됩니다<<EADE-Lie>>(<<fig-exponential>> 및 <<fig-maps>> 참조).
+
+* 리 대수 latexmath:[\mathfrak{m}]은 벡터 공간입니다.footnote:[일반적으로 리 대수의 벡터 공간에는 리 괄호(Lie bracket)라 불리는 비결합 곱이 부여됩니다. 이 문서에서는 리 괄호를 사용하지 않습니다.] 따라서 그 원소는 latexmath:[\mathbb{R}^m]의 벡터와 **동일시**할 수 있으며, 여기서 차원 latexmath:[m]은 latexmath:[\mathcal{M}]의 자유도(DoF) 수입니다.
+* **지수 사상**(exponential map) latexmath:[\exp : \mathfrak{m} \to \mathcal{M}]은 리 대수의 원소를 군의 원소로 정확하게 변환합니다. **로그 사상**(log map)은 그 역연산입니다.
+* 점 latexmath:[\mathcal{X}]에서의 접공간 벡터는 선형 변환을 통해 항등원 latexmath:[\mathcal{E}]에서의 접공간으로 옮길 수 있습니다. 이 변환을 **수반**(adjoint)이라 부릅니다.
+
+[[fig-global-local-tangent]]
+.점 latexmath:[\mathbf{z} \in S^1]이 일정한 각속도 latexmath:[\omega]로 움직인다고 하자(latexmath:[\mathbf{z}(t) = \cos\omega t + i\sin\omega t]). 점 latexmath:[1]과 latexmath:[\mathbf{z}]를 지날 때의 속도는 각각의 접공간 latexmath:[T_1 S^1]과 latexmath:[T_{\mathbf{z}} S^1]에 속합니다. latexmath:[T_{\mathbf{z}} S^1]의 경우, 전역 좌표로 표현한 속도는 latexmath:[\dot{\mathbf{z}} = \mathbf{z}\,i\omega = -\omega\sin\omega t + i\omega\cos\omega t]이지만, 국소 좌표로 표현하면 latexmath:[{}^{\mathbf{z}}\mathbf{v}^\wedge = i\omega]가 됩니다. 둘 사이의 관계는 latexmath:[{}^{\mathbf{z}}\mathbf{v}^\wedge = \mathbf{z}^{-1}\dot{\mathbf{z}} = \mathbf{z}^*\dot{\mathbf{z}}]입니다. latexmath:[T_1 S^1]의 경우 이 관계는 항등식 latexmath:[{}^1\mathbf{v}^\wedge = \dot{\mathbf{z}} = i\omega]가 됩니다. 분명히 모든 접공간의 구조는 리 대수인 latexmath:[i\mathbb{R}]입니다. 항등원에서의 latexmath:[\dot{\mathbf{z}}] 역시 같은 구조를 지니며, 바로 이 때문에 리 대수를 항등원에서의 접공간으로 정의합니다.
+image::lie_algebra_S1.png[전역 및 국소 접공간 비교,width=80%,align=center]
+
+리 대수는 임의의 접점 latexmath:[\mathcal{X}]에 대해 국소적으로 정의하여 latexmath:[T_{\mathcal{X}}\mathcal{M}]의 국소 좌표를 설정할 수 있습니다(<<fig-global-local-tangent>>). 이 문서에서는 리 대수의 원소에 '햇(hat)' 장식을 붙여 속도에는 latexmath:[\mathbf{v}^\wedge], 일반 원소에는 latexmath:[\boldsymbol{\tau}^\wedge = (\mathbf{v}t)^\wedge = \mathbf{v}^\wedge t]처럼 표기합니다. 어떤 접공간에 속하는지 명확히 구분해야 할 때는 왼쪽 위 첨자를 붙여 latexmath:[{}^{\mathcal{X}}\mathbf{v}^\wedge \in T_{\mathcal{X}}\mathcal{M}], latexmath:[{}^{\mathcal{E}}\mathbf{v}^\wedge \in T_{\mathcal{E}}\mathcal{M}]와 같이 나타냅니다.
+
+리 대수의 구조는 군의 제약 조건 latexmath:[\mathcal{X}^{-1}\mathcal{X} = \mathcal{E}]을 시간에 대해 미분하여 찾을 수 있습니다(<<ex-SO3>> 및 <<ex-S3>> 참조). 곱셈 군(multiplicative group)에 대해 미분하면 접공간 원소가 만족해야 하는 새로운 제약 latexmath:[\mathcal{X}^{-1}\dot{\mathcal{X}} + \dot{\mathcal{X}^{-1}}\mathcal{X} = 0]을 얻습니다(여기서 latexmath:[\dot{\mathcal{X}^{-1}}]은 역원의 시간 미분입니다). 따라서 리 대수의 원소는 다음 꼴을 갖습니다.footnote:[덧셈 리 군(additive Lie group)에서는 제약 latexmath:[\mathcal{X} - \mathcal{X} = 0]을 미분하면 latexmath:[\dot{\mathcal{X}} = \dot{\mathcal{X}}]가 되어 접공간에 어떤 제약도 걸리지 않습니다. 즉 접공간이 군 공간 자체와 동일합니다. 자세한 내용은 부록 E를 참조하십시오.]
+
+[stem]
+++++
+\mathbf{v}^\wedge = \mathcal{X}^{-1}\dot{\mathcal{X}} = -\dot{\mathcal{X}^{-1}}\mathcal{X} .
+++++
+
+==== 데카르트 벡터 공간 latexmath:[\mathbb{R}^m]
+
+[[fig-maps]]
+.다양체 latexmath:[\mathcal{M}]와 원점에서의 접공간 latexmath:[T_{\mathcal{E}}\mathcal{M}]의 두 표현(리 대수 latexmath:[\mathfrak{m}]과 데카르트 공간 latexmath:[\mathbb{R}^m]) 사이의 사상들. 햇 사상 latexmath:[(\cdot)^\wedge]과 브이 사상 latexmath:[(\cdot)^\vee]은 선형 가역 사상인 **동형 사상**(isomorphism)이며, latexmath:[\exp(\cdot)]과 latexmath:[\log(\cdot)]은 리 대수와 다양체 사이를 오갑니다. latexmath:[\mathrm{Exp}(\cdot)]과 latexmath:[\mathrm{Log}(\cdot)]은 벡터 공간 latexmath:[\mathbb{R}^m]과 latexmath:[\mathcal{M}] 사이를 곧바로 잇는 단축 사상입니다.
+image::maps.png[다양체와 리 대수 및 벡터 공간 사이의 사상,width=80%,align=center]
+
+리 대수의 원소 latexmath:[\boldsymbol{\tau}^\wedge]는 자명하지 않은 구조(반대칭 행렬, 순허수, 순허수 사원수 등, <<tab-manifolds>> 참조)를 갖지만, 우리에게 중요한 핵심은 이들을 어떤 기저 원소 latexmath:[E_i]들의 선형 결합으로 나타낼 수 있다는 점입니다. 여기서 latexmath:[E_i]는 latexmath:[\mathfrak{m}]의 **생성원**(generator)이라 부릅니다(원점 주변에서 latexmath:[i]번째 방향으로 latexmath:[\mathcal{X}]를 미분한 것입니다). 따라서 좌표만을 latexmath:[\mathbb{R}^m]의 벡터 latexmath:[\boldsymbol{\tau}]로 다루면 무척 편리합니다. latexmath:[\mathfrak{m}]과 latexmath:[\mathbb{R}^m] 사이는 흔히 **햇**(hat)과 **브이**(vee)라 불리는 서로 역관계의 두 선형 사상(동형 사상)을 통해 오갑니다(<<fig-maps>>).
+
+[stem]
+++++
+\begin{aligned}
+\text{Hat} &: & \mathbb{R}^m &\to \mathfrak{m} ; & \boldsymbol{\tau} &\mapsto \boldsymbol{\tau}^\wedge = \sum_{i=1}^m \tau_i E_i \\
+\text{Vee} &: & \mathfrak{m} &\to \mathbb{R}^m ; & \boldsymbol{\tau}^\wedge &\mapsto (\boldsymbol{\tau}^\wedge)^\vee = \boldsymbol{\tau} = \sum_{i=1}^m \tau_i \mathbf{e}_i ,
+\end{aligned}
+++++
+
+여기서 latexmath:[\mathbf{e}_i]는 latexmath:[\mathbb{R}^m]의 표준 기저 벡터입니다(latexmath:[\mathbf{e}_i^\wedge = E_i]). 즉 latexmath:[\mathfrak{m}]은 벡터 공간 latexmath:[\mathbb{R}^m]과 동형(isomorphic)이며, latexmath:[\mathfrak{m} \cong \mathbb{R}^m] 또는 latexmath:[\boldsymbol{\tau}^\wedge \cong \boldsymbol{\tau}]로 표기합니다. 벡터 latexmath:[\boldsymbol{\tau} \in \mathbb{R}^m]는 더 큰 상태 벡터에 그대로 쌓을 수 있고, 무엇보다 행렬 연산자를 이용한 선형대수로 다룰 수 있기 때문에 동형인 latexmath:[\boldsymbol{\tau}^\wedge \in \mathfrak{m}]보다 훨씬 편리합니다. 이 문서에서는 latexmath:[\mathfrak{m}]보다 latexmath:[\mathbb{R}^m]을 철저히 우선시하여, 앞으로 정의할 대부분의 연산자와 객체(구체적으로 수반 행렬, 야코비안, 섭동 및 그 공분산 행렬)를 latexmath:[\mathbb{R}^m] 위에서 정의합니다.
+
+[[ex-SO3]]
+.회전 군 latexmath:[SO(3)], 리 대수 latexmath:[\mathfrak{so}(3)], 그리고 벡터 공간 latexmath:[\mathbb{R}^3]
+====
+latexmath:[3 \times 3] 회전 행렬 latexmath:[\mathbf{R}]로 이루어진 회전 군 latexmath:[SO(3)]에는 직교 조건 latexmath:[\mathbf{R}^\top \mathbf{R} = \mathbf{I}]이 있습니다. 이 제약 조건을 시간에 대해 미분하면 latexmath:[\mathbf{R}^\top \dot{\mathbf{R}} + \dot{\mathbf{R}}^\top \mathbf{R} = 0]을 얻으며, 이를 다음과 같이 정리할 수 있습니다.
+
+[stem]
+++++
+\mathbf{R}^\top \dot{\mathbf{R}} = -(\mathbf{R}^\top \dot{\mathbf{R}})^\top .
+++++
+
+이 식은 latexmath:[\mathbf{R}^\top \dot{\mathbf{R}}]이 반대칭(skew-symmetric) 행렬(전치의 음수)임을 드러냅니다. 반대칭 행렬은 흔히 latexmath:[[\boldsymbol{\omega}\]_\times]로 표기하며 다음 꼴을 갖습니다.
+
+[stem]
+++++
+[\boldsymbol{\omega}]_\times = \begin{bmatrix}
+0 & -\omega_z & \omega_y \\
+\omega_z & 0 & -\omega_x \\
+-\omega_y & \omega_x & 0
+\end{bmatrix} .
+++++
+
+따라서 latexmath:[\mathbf{R}^\top \dot{\mathbf{R}} = [\boldsymbol{\omega}\]_\times]가 성립합니다. latexmath:[\mathbf{R} = \mathbf{I}]일 때는 latexmath:[\dot{\mathbf{R}} = [\boldsymbol{\omega}\]_\times]이므로, latexmath:[[\boldsymbol{\omega}\]_\times]는 latexmath:[SO(3)]의 리 대수인 latexmath:[\mathfrak{so}(3)]에 속합니다.
+
+latexmath:[[\boldsymbol{\omega}\]_\times \in \mathfrak{so}(3)]은 3자유도를 가지므로 latexmath:[SO(3)]의 차원은 latexmath:[m = 3]입니다. 리 대수는 벡터 공간이며 그 원소는 다음과 같이 분해됩니다.
+
+[stem]
+++++
+[\boldsymbol{\omega}]_\times = \omega_x \mathbf{E}_x + \omega_y \mathbf{E}_y + \omega_z \mathbf{E}_z ,
+++++
+
+여기서 각속도 벡터는 latexmath:[\boldsymbol{\omega} = (\omega_x, \omega_y, \omega_z) \in \mathbb{R}^3]이고, latexmath:[\mathfrak{so}(3)]의 생성원은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{E}_x = \begin{bmatrix} 0 & 0 & 0 \\ 0 & 0 & -1 \\ 0 & 1 & 0 \end{bmatrix}, \quad
+\mathbf{E}_y = \begin{bmatrix} 0 & 0 & 1 \\ 0 & 0 & 0 \\ -1 & 0 & 0 \end{bmatrix}, \quad
+\mathbf{E}_z = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix} .
+++++
+
+위의 일대일 선형 관계 덕분에 latexmath:[\mathfrak{so}(3)]을 latexmath:[\mathbb{R}^3]과 동일시할 수 있습니다(latexmath:[\mathfrak{so}(3) \cong \mathbb{R}^3]). 두 공간 사이는 선형 연산자 **햇**(hat)과 **브이**(vee)로 오갑니다.
+
+[stem]
+++++
+\begin{aligned}
+\text{Hat} &: & \mathbb{R}^3 &\to \mathfrak{so}(3) ; & \boldsymbol{\omega} &\mapsto \boldsymbol{\omega}^\wedge = [\boldsymbol{\omega}]_\times \\
+\text{Vee} &: & \mathfrak{so}(3) &\to \mathbb{R}^3 ; & [\boldsymbol{\omega}]_\times &\mapsto [\boldsymbol{\omega}]_\times^\vee = \boldsymbol{\omega} .
+\end{aligned}
+++++
+====
+
+=== 지수 사상
+
+[[ex-SO3-exp]]
+.latexmath:[SO(3)]의 지수 사상
+====
+<<ex-SO3>>에서 latexmath:[\dot{\mathbf{R}} = \mathbf{R}[\boldsymbol{\omega}\]_\times \in T_{\mathbf{R}}SO(3)]임을 확인했습니다. latexmath:[\boldsymbol{\omega}]가 상수일 때 이는 상미분방정식(ODE)이며 해는 latexmath:[\mathbf{R}(t) = \mathbf{R}_0 \exp([\boldsymbol{\omega}\]_\times t)]입니다. 원점 latexmath:[\mathbf{R}_0 = \mathbf{I}]에서 지수 사상을 얻습니다.
+
+[stem]
+++++
+\mathbf{R}(t) = \exp([\boldsymbol{\omega}]_\times t) \in SO(3) .
+++++
+
+이제 적분된 회전을 회전각 latexmath:[\theta]와 단위 회전축 latexmath:[\mathbf{u}]를 이용한 각-축(angle-axis) 벡터 latexmath:[\boldsymbol{\theta} \triangleq \mathbf{u}\theta \triangleq \boldsymbol{\omega}t \in \mathbb{R}^3]로 정의합니다. 그러면 latexmath:[[\boldsymbol{\theta}\]_\times \in \mathfrak{so}(3)]은 리 대수에 표현된 총 회전이 됩니다. 이를 대입하고 지수를 거듭제곱 급수로 전개합니다.
+
+[stem]
+++++
+\mathbf{R} = \exp([\boldsymbol{\theta}]_\times) = \sum_{k=0}^{\infty} \frac{\theta^k}{k!} ([\mathbf{u}]_\times)^k .
+++++
+
+닫힌 형식(closed form)을 찾기 위해 latexmath:[[\mathbf{u}\]_\times]의 거듭제곱을 몇 개 계산해 봅니다.
+
+[stem]
+++++
+\begin{aligned}
+[\mathbf{u}]_\times^0 &= \mathbf{I}, & [\mathbf{u}]_\times^1 &= [\mathbf{u}]_\times, \\
+[\mathbf{u}]_\times^2 &= \mathbf{u}\mathbf{u}^\top - \mathbf{I}, & [\mathbf{u}]_\times^3 &= -[\mathbf{u}]_\times, \\
+[\mathbf{u}]_\times^4 &= -[\mathbf{u}]_\times^2, & &\cdots
+\end{aligned}
+++++
+
+모든 항이 latexmath:[\mathbf{I}], latexmath:[[\mathbf{u}\]_\times], latexmath:[[\mathbf{u}\]_\times^2]의 배수로 정리됨을 알 수 있습니다. 따라서 급수를 다음과 같이 다시 씁니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{R} = \mathbf{I}
+&+ [\mathbf{u}]_\times \left(\theta - \frac{1}{3!}\theta^3 + \frac{1}{5!}\theta^5 - \cdots\right) \\
+&+ [\mathbf{u}]_\times^2 \left(\frac{1}{2}\theta^2 - \frac{1}{4!}\theta^4 + \frac{1}{6!}\theta^6 - \cdots\right) .
+\end{aligned}
+++++
+
+여기서 latexmath:[\sin\theta]와 latexmath:[\cos\theta]의 급수를 알아보면 다음의 닫힌 형식을 얻습니다.
+
+[stem]
+++++
+\mathbf{R} = \exp([\mathbf{u}\theta]_\times) = \mathbf{I} + [\mathbf{u}]_\times \sin\theta + [\mathbf{u}]_\times^2 (1 - \cos\theta) .
+++++
+
+이 식이 바로 유명한 **로드리게스(Rodrigues) 회전 공식**입니다. 대문자 지수 사상으로는 간단히 latexmath:[\mathbf{R} = \mathrm{Exp}(\mathbf{u}\theta) = \exp([\mathbf{u}\theta\]_\times)]와 같이 쓸 수 있습니다.
+====
+
+지수 사상 latexmath:[\exp()]는 리 대수의 원소를 군으로 정확하게 옮겨 주며(<<fig-exponential>>), 이러한 연산을 일반적으로 **수축**(retraction)이라고 부릅니다. 직관적으로 latexmath:[\exp()]는 공에 실을 감듯 대원 또는 **측지선**(geodesic)을 따라 접원소를 다양체 둘레로 감습니다(<<fig-exponential>>, <<fig-manifold-z>>, <<fig-manifold-q>> 참조). 그 역연산이 바로 실을 푸는 연산인 latexmath:[\log()]입니다. latexmath:[\exp()] 사상은 다양체 위에서 latexmath:[\mathcal{X} \in \mathcal{M}]의 시간 미분을 고려하면 자연스럽게 등장합니다. 앞서 얻은 관계식으로부터 다음이 성립합니다.
+
+[stem]
+++++
+\dot{\mathcal{X}} = \mathcal{X}\mathbf{v}^\wedge .
+++++
+
+latexmath:[\mathbf{v}]가 상수일 때 이 식은 상미분방정식(ODE)이며 그 해는 다음과 같습니다.
+
+[stem]
+++++
+\mathcal{X}(t) = \mathcal{X}(0)\exp(\mathbf{v}^\wedge t) .
+++++
+
+latexmath:[\mathcal{X}(t)]와 latexmath:[\mathcal{X}(0)] 모두 군의 원소이므로 latexmath:[\exp(\mathbf{v}^\wedge t) = \mathcal{X}(0)^{-1}\mathcal{X}(t)] 역시 군에 속해야 하며, 따라서 latexmath:[\exp(\mathbf{v}^\wedge t)]는 리 대수의 원소 latexmath:[\mathbf{v}^\wedge t]를 군으로 사상합니다. 이것이 바로 **지수 사상**입니다.
+
+지수 사상을 좀 더 일반적으로 정의하기 위해 속도 곱하기 시간으로 접증분 latexmath:[\boldsymbol{\tau} \triangleq \mathbf{v}t \in \mathbb{R}^m]을 정의하면, latexmath:[\boldsymbol{\tau}^\wedge = \mathbf{v}^\wedge t \in \mathfrak{m}]은 리 대수의 한 점이 됩니다. 이제 지수 사상과 그 역인 로그 사상을 다음과 같이 쓸 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\exp &: & \mathfrak{m} &\to \mathcal{M} ; & \boldsymbol{\tau}^\wedge &\mapsto \mathcal{X} = \exp(\boldsymbol{\tau}^\wedge) \\
+\log &: & \mathcal{M} &\to \mathfrak{m} ; & \mathcal{X} &\mapsto \boldsymbol{\tau}^\wedge = \log(\mathcal{X}) .
+\end{aligned}
+++++
+
+곱셈 군에서 지수 사상의 닫힌 형식은 절대 수렴하는 테일러 급수
+
+[stem]
+++++
+\exp(\boldsymbol{\tau}^\wedge) = \mathcal{E} + \boldsymbol{\tau}^\wedge + \frac{1}{2}(\boldsymbol{\tau}^\wedge)^2 + \frac{1}{3!}(\boldsymbol{\tau}^\wedge)^3 + \cdots
+++++
+
+를 전개한 뒤 latexmath:[\boldsymbol{\tau}^\wedge]의 거듭제곱이 지닌 대수적 성질을 이용해 구합니다(latexmath:[SO(3)]와 latexmath:[S^3]에서의 유도는 <<ex-SO3-exp>> 및 <<ex-S3>> 참조). 그리고 이 식을 역으로 풀어 로그 사상을 찾습니다.
+
+지수 사상의 핵심 성질은 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\exp((t+s)\boldsymbol{\tau}^\wedge) &= \exp(t\boldsymbol{\tau}^\wedge)\exp(s\boldsymbol{\tau}^\wedge) \\
+\exp(t\boldsymbol{\tau}^\wedge) &= \exp(\boldsymbol{\tau}^\wedge)^t \\
+\exp(-\boldsymbol{\tau}^\wedge) &= \exp(\boldsymbol{\tau}^\wedge)^{-1} \\
+\exp(\mathcal{X}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1}) &= \mathcal{X}\exp(\boldsymbol{\tau}^\wedge)\mathcal{X}^{-1} .
+\end{aligned}
+++++
+
+특히 놀랍고 강력한 마지막 항등식은 테일러 급수를 전개한 뒤 곳곳에 나타나는 latexmath:[\mathcal{X}^{-1}\mathcal{X}]를 소거함으로써 손쉽게 증명할 수 있습니다.
+
+[[ex-S3,예제 5]]
+.단위 사원수 군 latexmath:[S^3] (계속)
+====
+군 latexmath:[S^3](<<ex-S3-intro>> 및 <<SOLA-17-Quaternion>> 참조)에서 단위 노름 조건 latexmath:[\mathbf{q}^*\mathbf{q} = 1]을 시간에 대해 미분하면 다음을 얻습니다.
+
+[stem]
+++++
+\mathbf{q}^*\dot{\mathbf{q}} = -(\mathbf{q}^*\dot{\mathbf{q}})^* .
+++++
+
+이는 latexmath:[\mathbf{q}^*\dot{\mathbf{q}}]이 순허수 사원수(실수부가 0)임을 뜻합니다. 순허수 사원수 latexmath:[\mathbf{u}v \in \mathbb{H}_p]는 다음 꼴을 갖습니다.
+
+[stem]
+++++
+\mathbf{u}v = (iu_x + ju_y + ku_z)v = iv_x + jv_y + kv_z ,
+++++
+
+여기서 latexmath:[\mathbf{u} \triangleq iu_x + ju_y + ku_z]는 단위 순허수 사원수이고 latexmath:[v]는 크기이며, latexmath:[i, j, k]는 리 대수 latexmath:[\mathfrak{s}^3 = \mathbb{H}_p]의 생성원입니다. 위 조건을 다시 쓰면 다음과 같습니다.
+
+[stem]
+++++
+\dot{\mathbf{q}} = \mathbf{q}\,\mathbf{u}v \in T_{\mathbf{q}}S^3 .
+++++
+
+이를 적분하면 latexmath:[\mathbf{q} = \mathbf{q}_0 \exp(\mathbf{u}vt)]가 됩니다. latexmath:[\mathbf{q}_0 = 1]로 두고 latexmath:[\boldsymbol{\phi} \triangleq \mathbf{u}\phi \triangleq \mathbf{u}vt]로 정의하면 지수 사상을 얻습니다.
+
+[stem]
+++++
+\mathbf{q} = \exp(\mathbf{u}\phi) \triangleq \sum_{k=0}^{\infty} \frac{\phi^k}{k!} \mathbf{u}^k \in S^3 .
+++++
+
+latexmath:[\mathbf{u}]의 거듭제곱은 latexmath:[1, \mathbf{u}, -1, -\mathbf{u}, 1, \cdots] 주기를 반복합니다. 따라서 latexmath:[1]과 latexmath:[\mathbf{u}]의 항을 따로 묶고 latexmath:[\cos\phi]와 latexmath:[\sin\phi]의 급수를 식별하면, 오일러 공식 latexmath:[\exp(i\phi) = \cos\phi + i\sin\phi]의 아름다운 확장인 다음 닫힌 형식을 얻습니다.
+
+[stem]
+++++
+\mathbf{q} = \exp(\mathbf{u}\phi) = \cos(\phi) + \mathbf{u}\sin(\phi) .
+++++
+
+리 대수 원소 latexmath:[\boldsymbol{\phi} = \mathbf{u}\phi \in \mathfrak{s}^3]은 **햇**과 **브이** 사상을 통해 회전 벡터 latexmath:[\boldsymbol{\theta} \in \mathbb{R}^3]과 동일시할 수 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\text{Hat} &: & \mathbb{R}^3 &\to \mathfrak{s}^3 ; & \boldsymbol{\theta} &\mapsto \boldsymbol{\theta}^\wedge = \boldsymbol{\theta}/2 \\
+\text{Vee} &: & \mathfrak{s}^3 &\to \mathbb{R}^3 ; & \boldsymbol{\phi} &\mapsto \boldsymbol{\phi}^\vee = 2\boldsymbol{\phi} ,
+\end{aligned}
+++++
+
+여기서 계수 latexmath:[2]는 회전 작용 latexmath:[\mathbf{x}' = \mathbf{q}\mathbf{x}\mathbf{q}^*]에서 사원수가 두 번 작용하는 효과를 반영합니다. 이와 같이 Hat과 Vee를 선택하면 사원수 지수 사상
+
+[stem]
+++++
+\mathbf{q} = \mathrm{Exp}(\mathbf{u}\theta) = \cos(\theta/2) + \mathbf{u}\sin(\theta/2)
+++++
+
+은 회전 행렬 latexmath:[\mathbf{R} = \mathrm{Exp}(\mathbf{u}\theta)]와 정확히 대응합니다.
+====
+
+==== 대문자 지수 사상
+
+대문자 `Exp`와 `Log` 사상은 벡터 원소 latexmath:[\boldsymbol{\tau} \in \mathbb{R}^m \; (\cong T_{\mathcal{E}}\mathcal{M})]와 다양체 원소 latexmath:[\mathcal{X} \in \mathcal{M}] 사이를 직접 연결하는 편리한 단축 표기입니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{Exp} &: & \mathbb{R}^m &\to \mathcal{M} ; & \boldsymbol{\tau} &\mapsto \mathcal{X} = \mathrm{Exp}(\boldsymbol{\tau}) \\
+\mathrm{Log} &: & \mathcal{M} &\to \mathbb{R}^m ; & \mathcal{X} &\mapsto \boldsymbol{\tau} = \mathrm{Log}(\mathcal{X}) .
+\end{aligned}
+++++
+
+<<fig-maps>>에서 분명히 알 수 있듯이 다음 관계가 성립합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathcal{X} = \mathrm{Exp}(\boldsymbol{\tau}) &\triangleq \exp(\boldsymbol{\tau}^\wedge) \\
+\boldsymbol{\tau} = \mathrm{Log}(\mathcal{X}) &\triangleq \log(\mathcal{X})^\vee .
+\end{aligned}
+++++
+
+다양한 다양체에서 이 사상들을 구체적으로 구현하는 방법은 부록 A–E를 참조하십시오.
+
+=== 플러스와 마이너스 연산자
+
+플러스(latexmath:[\oplus])와 마이너스(latexmath:[\ominus]) 연산자는 (굽은) 다양체 원소 사이의 증분을 도입하여 (평평한) 접벡터 공간에서 표현할 수 있게 해 줍니다. 이 연산자들은 `Exp`/`Log` 연산 하나와 군 합성 하나를 결합합니다. 군 합성은 교환법칙이 성립하지 않으므로(비교환성), 피연산자의 순서에 따라 **우(right)** 버전과 **좌(left)** 버전으로 나뉩니다.
+
+**우 연산자**(<<fig-manifold-q>>의 오른쪽 참조)는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\text{right-}\oplus &: & \mathcal{Y} &= \mathcal{X} \oplus {}^{\mathcal{X}}\boldsymbol{\tau} \triangleq \mathcal{X} \circ \mathrm{Exp}({}^{\mathcal{X}}\boldsymbol{\tau}) \in \mathcal{M} \\
+\text{right-}\ominus &: & {}^{\mathcal{X}}\boldsymbol{\tau} &= \mathcal{Y} \ominus \mathcal{X} \triangleq \mathrm{Log}(\mathcal{X}^{-1} \circ \mathcal{Y}) \in T_{\mathcal{X}}\mathcal{M} .
+\end{aligned}
+++++
+
+우 플러스 식에서 latexmath:[\mathrm{Exp}({}^{\mathcal{X}}\boldsymbol{\tau})]가 합성의 **오른쪽**에 나타나므로 latexmath:[{}^{\mathcal{X}}\boldsymbol{\tau}]는 점 latexmath:[\mathcal{X}]에서의 접공간에 속합니다(우 마이너스 식 참조). 관례에 따라footnote:[이 관례는 좌표계 변환 규칙 latexmath:[{}^G\mathbf{x} = \mathbf{R}\,{}^L\mathbf{x}](행렬 latexmath:[\mathbf{R} \in SO(3)]이 국소 벡터를 전역 벡터로 변환)과 일치합니다. 다만 모든 저자가 같은 관례를 쓰는 것은 아니며, 예를 들어 <<GALLEGO-13>>은 반대 관례인 latexmath:[{}^L\mathbf{x} = \mathbf{R}\,{}^G\mathbf{x}]을 사용합니다.] 우리는 latexmath:[{}^{\mathcal{X}}\boldsymbol{\tau}]가 latexmath:[\mathcal{X}]에서의 **국소(local)** 좌표계에 표현되었다고 말하며, 기준 좌표계는 왼쪽 위 첨자로 표시합니다.
+
+**좌 연산자**는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\text{left-}\oplus &: & \mathcal{Y} &= {}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X} \triangleq \mathrm{Exp}({}^{\mathcal{E}}\boldsymbol{\tau}) \circ \mathcal{X} \in \mathcal{M} \\
+\text{left-}\ominus &: & {}^{\mathcal{E}}\boldsymbol{\tau} &= \mathcal{Y} \ominus \mathcal{X} \triangleq \mathrm{Log}(\mathcal{Y} \circ \mathcal{X}^{-1}) \in T_{\mathcal{E}}\mathcal{M} .
+\end{aligned}
+++++
+
+이제 좌 플러스 식에서 latexmath:[\mathrm{Exp}({}^{\mathcal{E}}\boldsymbol{\tau})]는 **왼쪽**에 놓이며 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} \in T_{\mathcal{E}}\mathcal{M}]이므로, latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau}]가 **전역(global)** 좌표계에 표현되었다고 말합니다.
+
+좌 플러스와 우 플러스는 피연산자의 순서로 구분되지만, 마이너스 표기 latexmath:[\ominus]는 표기 자체만으로는 모호합니다. 이 문서에서는 기본적으로 섭동을 국소 좌표계에 표현하므로, 별도 언급이 없으면 **우(right) 버전**의 latexmath:[\oplus]와 latexmath:[\ominus]를 기본으로 사용합니다.
+
+[[sec-adjoint]]
+=== 수반과 수반 행렬
+
+[[fig-adjoint]]
+.두 경로 latexmath:[\mathcal{X} \circ {}^{\mathcal{X}}\delta]와 latexmath:[{}^{\mathcal{E}}\delta \circ \mathcal{X}] 모두 원점 latexmath:[\mathcal{E}]와 점 latexmath:[\mathcal{Y}]를 연결합니다. 두 경로는 각각 국소 좌표계의 증분 latexmath:[{}^{\mathcal{X}}\delta] 또는 원점 좌표계의 증분 latexmath:[{}^{\mathcal{E}}\delta]를 원소 latexmath:[\mathcal{X}]와 합성합니다. 비교환성 때문에 latexmath:[{}^{\mathcal{X}}\delta]와 latexmath:[{}^{\mathcal{E}}\delta]는 서로 같지 않습니다. 따라서 대응하는 접벡터 latexmath:[{}^{\mathcal{X}}\boldsymbol{\tau} = \mathrm{Log}({}^{\mathcal{X}}\delta)]와 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} = \mathrm{Log}({}^{\mathcal{E}}\delta)]도 서로 다릅니다. 둘은 선형 변환 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} = \mathbf{Ad}_{\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau}]로 연결되며, 여기서 latexmath:[\mathbf{Ad}_{\mathcal{X}}]가 점 latexmath:[\mathcal{X}]에서 latexmath:[\mathcal{M}]의 수반(adjoint)입니다.
+image::adjoint.png[수반 작용과 국소-전역 접벡터 변환,width=80%,align=center]
+
+우 플러스와 좌 플러스의 latexmath:[\mathcal{Y}]를 같다고 놓으면 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X} = \mathcal{X} \oplus {}^{\mathcal{X}}\boldsymbol{\tau}]를 얻으며, 이로부터 국소 접원소와 전역 접원소 사이의 관계가 드러납니다(<<fig-adjoint>>). 지수 사상의 성질을 이용해 전개하면 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{Exp}({}^{\mathcal{E}}\boldsymbol{\tau})\mathcal{X} &= \mathcal{X}\mathrm{Exp}({}^{\mathcal{X}}\boldsymbol{\tau}) \\
+\exp({}^{\mathcal{E}}\boldsymbol{\tau}^\wedge) &= \mathcal{X}\exp({}^{\mathcal{X}}\boldsymbol{\tau}^\wedge)\mathcal{X}^{-1} = \exp(\mathcal{X}\,{}^{\mathcal{X}}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1}) \\
+{}^{\mathcal{E}}\boldsymbol{\tau}^\wedge &= \mathcal{X}\,{}^{\mathcal{X}}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1} .
+\end{aligned}
+++++
+
+==== 수반(Adjoint)
+
+이에 따라 점 latexmath:[\mathcal{X}]에서 latexmath:[\mathcal{M}]의 **수반** latexmath:[\mathrm{Ad}_{\mathcal{X}}]을 다음과 같이 정의합니다.
+
+[stem]
+++++
+\mathrm{Ad}_{\mathcal{X}} : \mathfrak{m} \to \mathfrak{m} ; \quad \boldsymbol{\tau}^\wedge \mapsto \mathrm{Ad}_{\mathcal{X}}(\boldsymbol{\tau}^\wedge) \triangleq \mathcal{X}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1} .
+++++
+
+따라서 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau}^\wedge = \mathrm{Ad}_{\mathcal{X}}({}^{\mathcal{X}}\boldsymbol{\tau}^\wedge)]가 성립합니다. 이것이 리 군이 자기 자신의 리 대수 위에 가하는 **수반 작용**(adjoint action)입니다. 수반은 다음과 같이 흥미롭고 증명하기도 쉬운 두 성질을 만족합니다.
+
+* **선형성(Linearity)**: latexmath:[\mathrm{Ad}_{\mathcal{X}}(a\boldsymbol{\tau}^\wedge + b\boldsymbol{\sigma}^\wedge) = a\mathrm{Ad}_{\mathcal{X}}(\boldsymbol{\tau}^\wedge) + b\mathrm{Ad}_{\mathcal{X}}(\boldsymbol{\sigma}^\wedge)]
+* **준동형성(Homomorphism)**: latexmath:[\mathrm{Ad}_{\mathcal{X}}(\mathrm{Ad}_{\mathcal{Y}}(\boldsymbol{\tau}^\wedge)) = \mathrm{Ad}_{\mathcal{X}\mathcal{Y}}(\boldsymbol{\tau}^\wedge)]
+
+==== 수반 행렬(Adjoint matrix)
+
+latexmath:[\mathrm{Ad}_{\mathcal{X}}(\cdot)]이 선형이므로, 데카르트 접벡터 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} \cong {}^{\mathcal{E}}\boldsymbol{\tau}^\wedge]과 latexmath:[{}^{\mathcal{X}}\boldsymbol{\tau} \cong {}^{\mathcal{X}}\boldsymbol{\tau}^\wedge]를 직접 사상하는 동등한 행렬 연산자 latexmath:[\mathbf{Ad}_{\mathcal{X}}]을 찾을 수 있습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathcal{X}} : \mathbb{R}^m \to \mathbb{R}^m ; \quad {}^{\mathcal{X}}\boldsymbol{\tau} \mapsto {}^{\mathcal{E}}\boldsymbol{\tau} = \mathbf{Ad}_{\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau} .
+++++
+
+이 행렬을 **수반 행렬**(adjoint matrix)이라 부릅니다. 수반 행렬은 수반의 정의에 브이(latexmath:[\vee]) 연산자를 적용해
+
+[stem]
+++++
+\mathbf{Ad}_{\mathcal{X}}\boldsymbol{\tau} = (\mathcal{X}\boldsymbol{\tau}^\wedge\mathcal{X}^{-1})^\vee
+++++
+
+로 쓴 뒤, 우변을 전개하여 latexmath:[\boldsymbol{\tau}] 앞의 행렬을 식별함으로써 구합니다(<<ex-SE3-adjoint>> 및 부록 A–E 참조). 수반 행렬은 다음과 같은 추가 성질을 갖습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathcal{X} \oplus \boldsymbol{\tau} &= (\mathbf{Ad}_{\mathcal{X}}\boldsymbol{\tau}) \oplus \mathcal{X} \\
+\mathbf{Ad}_{\mathcal{X}^{-1}} &= \mathbf{Ad}_{\mathcal{X}}^{-1} \\
+\mathbf{Ad}_{\mathcal{X}\mathcal{Y}} &= \mathbf{Ad}_{\mathcal{X}}\mathbf{Ad}_{\mathcal{Y}} .
+\end{aligned}
+++++
+
+뒤의 두 항등식에서는 대개 우변보다 좌변을 계산하는 편이 계산 비용이 적습니다. 우리는 앞으로 점 latexmath:[\mathcal{X}]의 접공간 벡터를 원점의 접공간 벡터로 선형 변환하는 데(latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} = \mathbf{Ad}_{\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau}]) 수반 행렬을 자주 사용합니다. 이 문서에서는 앞으로 수반 행렬을 간단히 **수반**이라고 부르겠습니다.
+
+[[ex-SE3-adjoint]]
+.latexmath:[SE(3)]의 수반 행렬
+====
+강체 운동 군 latexmath:[SE(3)](부록 D 참조)의 군, 리 대수, 벡터 원소는 각각 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{M} = \begin{bmatrix} \mathbf{R} & \mathbf{t} \\ \mathbf{0} & 1 \end{bmatrix}, \quad
+\boldsymbol{\tau}^\wedge = \begin{bmatrix} [\boldsymbol{\theta}]_\times & \boldsymbol{\rho} \\ \mathbf{0} & 0 \end{bmatrix}, \quad
+\boldsymbol{\tau} = \begin{bmatrix} \boldsymbol{\rho} \\ \boldsymbol{\theta} \end{bmatrix} .
+++++
+
+latexmath:[\mathbf{Ad}_{\mathbf{M}}\boldsymbol{\tau} = (\mathbf{M}\boldsymbol{\tau}^\wedge\mathbf{M}^{-1})^\vee]을 전개해 수반 행렬을 식별해 봅시다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{Ad}_{\mathbf{M}}\boldsymbol{\tau}
+&= (\mathbf{M}\boldsymbol{\tau}^\wedge\mathbf{M}^{-1})^\vee \\
+&= \left(\begin{bmatrix} \mathbf{R}[\boldsymbol{\theta}]_\times\mathbf{R}^\top & -\mathbf{R}[\boldsymbol{\theta}]_\times\mathbf{R}^\top\mathbf{t} + \mathbf{R}\boldsymbol{\rho} \\ \mathbf{0} & 0 \end{bmatrix}\right)^\vee \\
+&= \left(\begin{bmatrix} [\mathbf{R}\boldsymbol{\theta}]_\times & [\mathbf{t}]_\times\mathbf{R}\boldsymbol{\theta} + \mathbf{R}\boldsymbol{\rho} \\ \mathbf{0} & 0 \end{bmatrix}\right)^\vee \\
+&= \begin{bmatrix} [\mathbf{t}]_\times\mathbf{R}\boldsymbol{\theta} + \mathbf{R}\boldsymbol{\rho} \\ \mathbf{R}\boldsymbol{\theta} \end{bmatrix}
+= \begin{bmatrix} \mathbf{R} & [\mathbf{t}]_\times\mathbf{R} \\ \mathbf{0} & \mathbf{R} \end{bmatrix} \begin{bmatrix} \boldsymbol{\rho} \\ \boldsymbol{\theta} \end{bmatrix} ,
+\end{aligned}
+++++
+
+여기서 성질 latexmath:[[\mathbf{R}\boldsymbol{\theta}\]_\times = \mathbf{R}[\boldsymbol{\theta}\]_\times\mathbf{R}^\top]과 latexmath:[[\mathbf{a}\]_\times\mathbf{b} = -[\mathbf{b}\]_\times\mathbf{a}]을 사용했습니다. 따라서 수반 행렬은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathbf{M}} = \begin{bmatrix} \mathbf{R} & [\mathbf{t}]_\times\mathbf{R} \\ \mathbf{0} & \mathbf{R} \end{bmatrix} \in \mathbb{R}^{6 \times 6} .
+++++
+====
+
+=== 리 군에서의 미분
+
+리 군의 맥락에서 미분을 정의하는 여러 방법 가운데, 우리는 접벡터 공간을 사상하는 **야코비안(Jacobian) 행렬** 형태에 집중합니다. 불확실성과 증분을 바로 이 접벡터 공간에서 적절하고 손쉽게 정의할 수 있기 때문입니다. 이러한 야코비안을 사용하면 리 군의 불확실성 관리 공식이 벡터 공간의 공식과 크게 닮게 됩니다.
+
+이하에서 정의하는 야코비안은 연쇄 법칙(chain rule)을 만족하므로, **역원**, **합성**, **지수 사상**, **작용**이라는 기본 부분 야코비안 블록만으로 어떤 야코비안도 손쉽게 조합해 계산할 수 있습니다(자세한 내용과 증명은 3장을 참조하십시오).
+
+==== 복습: 벡터 공간에서의 야코비안
+
+다변수 함수 latexmath:[f : \mathbb{R}^m \to \mathbb{R}^n]의 야코비안 행렬은 모든 편미분을 쌓아 만든 latexmath:[n \times m] 행렬로 정의됩니다.
+
+[stem]
+++++
+\mathbf{J} = \frac{\partial f(\mathbf{x})}{\partial \mathbf{x}} \triangleq \begin{bmatrix}
+\frac{\partial f_1}{\partial x_1} & \cdots & \frac{\partial f_1}{\partial x_m} \\
+\vdots & & \vdots \\
+\frac{\partial f_n}{\partial x_1} & \cdots & \frac{\partial f_n}{\partial x_m}
+\end{bmatrix} \in \mathbb{R}^{n \times m} .
+++++
+
+이 행렬을 다음과 같은 열벡터 형태로 정의해 두면 편리합니다. latexmath:[\mathbf{J} = [\mathbf{j}_1 \cdots \mathbf{j}_m\]]으로 분할하고, latexmath:[i]번째 열벡터를 latexmath:[\mathbf{j}_i = [\partial f_1/\partial x_i \cdots \partial f_n/\partial x_i\]^\top]라 하면 다음이 성립합니다.
+
+[stem]
+++++
+\mathbf{j}_i = \frac{\partial f(\mathbf{x})}{\partial x_i} \triangleq \lim_{h \to 0} \frac{f(\mathbf{x} + h\mathbf{e}_i) - f(\mathbf{x})}{h} \in \mathbb{R}^n ,
+++++
+
+여기서 latexmath:[\mathbf{e}_i]는 latexmath:[\mathbb{R}^m]의 자연 기저의 latexmath:[i]번째 벡터입니다. 분자에 있는 벡터
+
+[stem]
+++++
+\mathbf{v}_i(h) \triangleq f(\mathbf{x} + h\mathbf{e}_i) - f(\mathbf{x}) \in \mathbb{R}^n
+++++
+
+는 latexmath:[\mathbf{x}]를 latexmath:[\mathbf{e}_i] 방향으로 섭동시켰을 때의 latexmath:[f(\mathbf{x})] 변화량이며, 해당 야코비안 열은 latexmath:[\mathbf{j}_i = \left.\partial \mathbf{v}_i(h)/\partial h\right|_{h=0} = \lim_{h \to 0} \mathbf{v}_i(h)/h]입니다. 이 문서에서는 편의를 위해 모든 열을 하나로 묶어 표현한 다음 간략 표기를 도입합니다.
+
+[stem]
+++++
+\mathbf{J} = \frac{\partial f(\mathbf{x})}{\partial \mathbf{x}} \triangleq \lim_{\mathbf{h} \to 0} \frac{f(\mathbf{x} + \mathbf{h}) - f(\mathbf{x})}{\mathbf{h}} \in \mathbb{R}^{n \times m} ,
+++++
+
+여기서 latexmath:[\mathbf{h} \in \mathbb{R}^m]입니다. 벡터 latexmath:[\mathbf{h}]로 나누는 연산 자체는 정의되지 않으며 엄밀한 계산에는 열별 극한식이 필요하므로, 위 식은 야코비안 행렬 정의와 마찬가지로 어디까지나 표기상의 편의라는 점을 강조해 둡니다. 하지만 이 꼴을 사용하면 분자를 latexmath:[\mathbf{h}]에 대한 선형 식으로 전개한 뒤 그 계수를 야코비안으로 식별해 손쉽게 계산할 수 있습니다.
+
+[stem]
+++++
+\lim_{\mathbf{h} \to 0} \frac{f(\mathbf{x} + \mathbf{h}) - f(\mathbf{x})}{\mathbf{h}}
+= \cdots
+= \lim_{\mathbf{h} \to 0} \frac{\mathbf{J}\mathbf{h}}{\mathbf{h}}
+\triangleq \frac{\partial \mathbf{J}\mathbf{h}}{\partial \mathbf{h}}
+= \mathbf{J} .
+++++
+
+마지막으로 작은 값의 latexmath:[\mathbf{h}]에 대해 다음 선형 근사가 성립합니다.
+
+[stem]
+++++
+f(\mathbf{x} + \mathbf{h}) \xrightarrow[\mathbf{h} \to 0]{} f(\mathbf{x}) + \frac{\partial f(\mathbf{x})}{\partial \mathbf{x}}\mathbf{h} .
+++++
+
+==== 리 군에서의 우 야코비안
+
+[[fig-manifold-g]]
+.함수 latexmath:[f : \mathcal{M} \to \mathcal{N}]의 우 야코비안. 정규 기저 방향의 섭동 벡터 latexmath:[\boldsymbol{\tau}_i = h\mathbf{e}_i \in T_{\mathcal{X}}\mathcal{M}]은 플러스, 함수 latexmath:[f()] 적용, 마이너스 과정(초록색 화살표)을 거쳐 섭동 벡터 latexmath:[\boldsymbol{\sigma}_i \in T_{f(\mathcal{X})}\mathcal{N}]으로 전파되며 latexmath:[\boldsymbol{\sigma}_i(h) = f(\mathcal{X} \oplus h\mathbf{e}_i) \ominus f(\mathcal{X})]를 얻습니다. latexmath:[h]가 변할 때 latexmath:[\mathcal{M}]에서 섭동 latexmath:[\boldsymbol{\tau}_i(h) = h\mathbf{e}_i](굵은 빨간색)는 측지선을 따라가는 경로(파란색)를 만듭니다(<<fig-exponential>> 참조). 반면 latexmath:[\mathcal{N}]에서는 latexmath:[f(\cdot)]의 비선형성 때문에 상 경로(파란색 실선)가 일반적으로 측지선(파란색 점선) 위에 놓이지 않습니다. 이 상 경로를 접공간 latexmath:[T_{f(\mathcal{X})}\mathcal{N}]으로 끌어올리면 매끄러운 곡선 경로(가는 빨간색 실선)가 생깁니다. 야코비안 latexmath:[\mathbf{J}]의 열벡터 latexmath:[\mathbf{j}_i](굵은 빨간색)는 이 끌어올린 경로를 latexmath:[f(\mathcal{X})]에서 미분한 값, 즉 latexmath:[\mathbf{j}_i = \lim_{h \to 0} \boldsymbol{\sigma}_i(h)/h]입니다. 각 latexmath:[h\mathbf{e}_i \in T_{\mathcal{X}}\mathcal{M}]은 하나의 latexmath:[\mathbf{j}_i \in T_{f(\mathcal{X})}\mathcal{N}]을 만들어 내므로, 결과 야코비안 행렬 latexmath:[\mathbf{J} = [\mathbf{j}_1 \cdots \mathbf{j}_m\] \in \mathbb{R}^{n \times m}]은 latexmath:[T_{\mathcal{X}}\mathcal{M} \cong \mathbb{R}^m]의 벡터를 latexmath:[T_{f(\mathcal{X})}\mathcal{N} \cong \mathbb{R}^n]의 벡터로 선형 사상합니다.
+image::jacobian.png[리 군 함수의 우 야코비안,width=85%,align=center]
+
+앞의 표준 미분 정의에 착안하여, 이제 latexmath:[+]와 latexmath:[-] 자리에 latexmath:[\oplus]와 latexmath:[\ominus] 연산자를 넣어 다양체 위의 함수 latexmath:[f : \mathcal{M} \to \mathcal{N}]의 야코비안을 정의합니다(<<fig-manifold-g>> 참조). 우(right) 버전 latexmath:[\{\oplus, \ominus\}]을 사용하면 표준 미분과 닮은 다음 형태를 얻습니다.footnote:[표기 latexmath:[\frac{D\mathcal{Y}}{D\mathcal{X}} = \frac{Df(\mathcal{X})}{D\mathcal{X}}]는 연쇄 법칙 latexmath:[\frac{D\mathcal{Z}}{D\mathcal{X}} = \frac{D\mathcal{Z}}{D\mathcal{Y}}\frac{D\mathcal{Y}}{D\mathcal{X}}]가 한눈에 읽히도록 선택한 표기입니다. 뒤에서는 더 간결한 표기 latexmath:[\mathbf{J}^{\mathcal{Y}}_{\mathcal{X}} \triangleq \frac{D\mathcal{Y}}{D\mathcal{X}}]도 함께 사용합니다.]
+
+[stem]
+++++
+\frac{{}^{\mathcal{X}}D f(\mathcal{X})}{D\mathcal{X}}
+\triangleq \lim_{\boldsymbol{\tau} \to 0} \frac{f(\mathcal{X} \oplus \boldsymbol{\tau}) \ominus f(\mathcal{X})}{\boldsymbol{\tau}}
+\in \mathbb{R}^{n \times m} .
+++++
+
+이 식을 풀어서 전개하면 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\frac{{}^{\mathcal{X}}D f(\mathcal{X})}{D\mathcal{X}}
+&= \lim_{\boldsymbol{\tau} \to 0} \frac{\mathrm{Log}\!\left(f(\mathcal{X})^{-1} \circ f(\mathcal{X} \circ \mathrm{Exp}(\boldsymbol{\tau}))\right)}{\boldsymbol{\tau}} \\
+&= \left.\frac{\partial\,\mathrm{Log}\!\left(f(\mathcal{X})^{-1} \circ f(\mathcal{X} \circ \mathrm{Exp}(\boldsymbol{\tau}))\right)}{\partial \boldsymbol{\tau}}\right|_{\boldsymbol{\tau}=0} .
+\end{aligned}
+++++
+
+이 야코비안을 **latexmath:[f]의 우 야코비안**(right Jacobian)이라 부릅니다. 마지막 식은 다소 복잡해 보이는 함수 latexmath:[g(\boldsymbol{\tau}) = \mathrm{Log}(f(\mathcal{X})^{-1} \circ f(\mathcal{X} \circ \mathrm{Exp}(\boldsymbol{\tau})))]의 표준 벡터 미분에 불과합니다. 그러나 latexmath:[\oplus, \ominus]로 쓰면 직관이 훨씬 선명해집니다. 즉 미소한 변화량을 접공간에 표현했을 뿐, latexmath:[\mathcal{X}]에 대한 latexmath:[f(\mathcal{X})]의 미분 그 자체입니다. 실제로 우 latexmath:[\oplus]와 latexmath:[\ominus]의 작동 방식 덕분에 latexmath:[\mathcal{X}]와 latexmath:[f(\mathcal{X})]에서의 변화량은 각각 latexmath:[\mathcal{X} \in \mathcal{M}]과 latexmath:[f(\mathcal{X}) \in \mathcal{N}]에 접하는 **국소** 접공간의 벡터로 표현됩니다. 따라서 이 미분은 국소 접공간 사이 latexmath:[T_{\mathcal{X}}\mathcal{M} \to T_{f(\mathcal{X})}\mathcal{N}]을 선형 사상하는 정식 latexmath:[\mathbb{R}^{n \times m}] 야코비안 행렬입니다(미분 기호에 국소 위 첨자 latexmath:[\mathcal{X}]를 붙였습니다). 벡터 공간에서와 똑같이 이 행렬의 열은 방향 미분에 해당합니다. 곧 벡터
+
+[stem]
+++++
+\boldsymbol{\sigma}_i(h) = f(\mathcal{X} \oplus h\mathbf{e}_i) \ominus f(\mathcal{X}) \in \mathbb{R}^n
+++++
+
+(<<fig-manifold-g>> 참조)는 latexmath:[\mathcal{X}]가 latexmath:[\mathbf{e}_i] 방향으로 변할 때의 latexmath:[f(\mathcal{X})] 변화량이며, 해당 야코비안 열은 latexmath:[\mathbf{j}_i = \left.\partial \boldsymbol{\sigma}_i(h)/\partial h\right|_{h=0}]입니다.
+
+앞과 마찬가지로 실제 야코비안을 구할 때도 분자를 latexmath:[\boldsymbol{\tau}]의 선형 식으로 전개해 계수를 식별하는 기법을 씁니다. 예를 들어 3D 회전 작용 latexmath:[f : SO(3) \to \mathbb{R}^3 ; \; f(\mathbf{R}) = \mathbf{R}\mathbf{p}]에서는 latexmath:[\mathcal{M} = SO(3)], latexmath:[\mathcal{N} = \mathbb{R}^3]이므로 다음과 같이 계산됩니다(부록 B 참조).
+
+[stem]
+++++
+\begin{aligned}
+\frac{{}^{\mathbf{R}}D(\mathbf{R}\mathbf{p})}{D\mathbf{R}}
+&= \lim_{\boldsymbol{\theta} \to 0} \frac{(\mathbf{R} \oplus \boldsymbol{\theta})\mathbf{p} \ominus \mathbf{R}\mathbf{p}}{\boldsymbol{\theta}}
+= \lim_{\boldsymbol{\theta} \to 0} \frac{\mathbf{R}\,\mathrm{Exp}(\boldsymbol{\theta})\mathbf{p} - \mathbf{R}\mathbf{p}}{\boldsymbol{\theta}} \\
+&= \lim_{\boldsymbol{\theta} \to 0} \frac{\mathbf{R}(\mathbf{I} + [\boldsymbol{\theta}]_\times)\mathbf{p} - \mathbf{R}\mathbf{p}}{\boldsymbol{\theta}}
+= \lim_{\boldsymbol{\theta} \to 0} \frac{\mathbf{R}[\boldsymbol{\theta}]_\times\mathbf{p}}{\boldsymbol{\theta}} \\
+&= \lim_{\boldsymbol{\theta} \to 0} \frac{-\mathbf{R}[\mathbf{p}]_\times\boldsymbol{\theta}}{\boldsymbol{\theta}}
+= -\mathbf{R}[\mathbf{p}]_\times \in \mathbb{R}^{3 \times 3} .
+\end{aligned}
+++++
+
+이 기법의 다양한 예는 3장과 부록 A–E에서 볼 수 있습니다. 한 가지 유의할 점은 함수 latexmath:[f]가 한 다양체에서 다른 다양체로 건너갈 때, 식 안의 플러스와 마이너스 연산자를 각 공간에 맞게 골라야 한다는 것입니다. 곧 latexmath:[\oplus]는 정의역 latexmath:[\mathcal{M}]의 연산자, latexmath:[\ominus]는 공역 latexmath:[\mathcal{N}]의 연산자입니다.
+
+작은 값의 latexmath:[{}^{\mathcal{X}}\boldsymbol{\tau}]에 대해 다음 근사가 성립합니다.
+
+[stem]
+++++
+f(\mathcal{X} \oplus {}^{\mathcal{X}}\boldsymbol{\tau}) \xrightarrow[{}^{\mathcal{X}}\boldsymbol{\tau} \to 0]{} f(\mathcal{X}) \oplus \frac{{}^{\mathcal{X}}D f(\mathcal{X})}{D\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau} \in \mathcal{N} .
+++++
+
+==== 리 군에서의 좌 야코비안
+
+미분은 좌(left) 플러스와 마이너스 연산자로도 정의할 수 있으며, 이 경우 다음 식을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\frac{{}^{\mathcal{E}}D f(\mathcal{X})}{D\mathcal{X}}
+&\triangleq \lim_{\boldsymbol{\tau} \to 0} \frac{f(\boldsymbol{\tau} \oplus \mathcal{X}) \ominus f(\mathcal{X})}{\boldsymbol{\tau}} \in \mathbb{R}^{n \times m} \\
+&= \lim_{\boldsymbol{\tau} \to 0} \frac{\mathrm{Log}\!\left(f(\mathrm{Exp}(\boldsymbol{\tau}) \circ \mathcal{X}) \circ f(\mathcal{X})^{-1}\right)}{\boldsymbol{\tau}} \\
+&= \left.\frac{\partial\,\mathrm{Log}\!\left(f(\mathrm{Exp}(\boldsymbol{\tau}) \circ \mathcal{X}) \circ f(\mathcal{X})^{-1}\right)}{\partial \boldsymbol{\tau}}\right|_{\boldsymbol{\tau}=0} .
+\end{aligned}
+++++
+
+이를 **latexmath:[f]의 좌 야코비안**(left Jacobian)이라 부릅니다. 이제 latexmath:[\boldsymbol{\tau} \in T_{\mathcal{E}}\mathcal{M}]이고 분자는 latexmath:[T_{\mathcal{E}}\mathcal{N}]에 속하므로, 좌 야코비안은 **전역** 접공간(즉 latexmath:[\mathcal{M}]과 latexmath:[\mathcal{N}]의 리 대수) 사이 latexmath:[T_{\mathcal{E}}\mathcal{M} \to T_{\mathcal{E}}\mathcal{N}]을 사상하는 latexmath:[n \times m] 행렬입니다(미분 기호에 전역/원점 위 첨자 latexmath:[\mathcal{E}]를 붙였습니다). 작은 값의 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau}]에 대해 다음이 성립합니다.
+
+[stem]
+++++
+f({}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X}) \xrightarrow[{}^{\mathcal{E}}\boldsymbol{\tau} \to 0]{} \frac{{}^{\mathcal{E}}D f(\mathcal{X})}{D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau} \oplus f(\mathcal{X}) \in \mathcal{N} .
+++++
+
+[[fig-jacobians-adjoints]]
+.latexmath:[\mathcal{M}]에서 latexmath:[\mathcal{N}]으로 가는 함수 latexmath:[\mathcal{Y} = f(\mathcal{X})]에 관여하는 모든 접공간 사이의 선형 사상. 네 선형 사상 latexmath:[{}^{\mathcal{E}}\boldsymbol{\tau} = \mathbf{Ad}^{\mathcal{M}}_{\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau}], latexmath:[{}^{\mathcal{E}}\boldsymbol{\sigma} = \mathbf{Ad}^{\mathcal{N}}_{\mathcal{Y}}\,{}^{\mathcal{Y}}\boldsymbol{\sigma}], latexmath:[{}^{\mathcal{E}}\boldsymbol{\sigma} = \frac{{}^{\mathcal{E}}D\mathcal{Y}}{D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau}], latexmath:[{}^{\mathcal{Y}}\boldsymbol{\sigma} = \frac{{}^{\mathcal{X}}D\mathcal{Y}}{D\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau}]는 하나의 폐루프(실선)를 이루어 좌·우 야코비안과 수반 사이의 관계식을 만듭니다. 교차 야코비안(점선)은 추가 사상 루프를 형성하여 교차 야코비안 변환 식을 이끕니다.
+image::jacobians_adjoints.png[좌우 및 교차 야코비안과 수반의 관계,width=80%,align=center]
+
+수반의 성질과 좌·우 선형 근사로부터(<<fig-jacobians-adjoints>> 참조), 좌 야코비안과 우 야코비안이 latexmath:[\mathcal{M}]과 latexmath:[\mathcal{N}]의 수반을 통해 연결됨을 보일 수 있습니다.
+
+[stem]
+++++
+\frac{{}^{\mathcal{E}}D f(\mathcal{X})}{D\mathcal{X}}\,\mathbf{Ad}^{\mathcal{M}}_{\mathcal{X}} = \mathbf{Ad}^{\mathcal{N}}_{f(\mathcal{X})}\,\frac{{}^{\mathcal{X}}D f(\mathcal{X})}{D\mathcal{X}} .
+++++
+
+==== 교차 우–좌 야코비안
+
+우 플러스와 좌 마이너스를 조합하거나, 반대로 좌 플러스와 우 마이너스를 조합해 야코비안을 정의할 수도 있습니다. 흔하지는 않지만 국소 접벡터를 전역 접벡터로, 또는 그 반대로 사상할 때 가끔 유용합니다. 간결하게 정리하면, latexmath:[\mathcal{Y} = f(\mathcal{X})]에 대해 교차 야코비안은 수반을 통해 기존 좌·우 야코비안과 다음과 같이 연결됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\frac{{}^{\mathcal{E}}D\mathcal{Y}}{{}^{\mathcal{X}}D\mathcal{X}} &= \frac{{}^{\mathcal{E}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}}\,\mathbf{Ad}_{\mathcal{X}} = \mathbf{Ad}_{\mathcal{Y}}\,\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{X}}D\mathcal{X}} \\
+\frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}} &= \frac{{}^{\mathcal{Y}}D\mathcal{Y}}{{}^{\mathcal{X}}D\mathcal{X}}\,\mathbf{Ad}_{\mathcal{X}}^{-1} = \mathbf{Ad}_{\mathcal{Y}}^{-1}\,\frac{{}^{\mathcal{E}}D\mathcal{Y}}{{}^{\mathcal{E}}D\mathcal{X}} .
+\end{aligned}
+++++
+
+이제 분자와 분모의 위 첨자는 각 미분량이 표현되는 기준 좌표계를 가리킵니다. 해당하는 미소 latexmath:[\boldsymbol{\tau}] 근사는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+f(\mathcal{X} \oplus {}^{\mathcal{X}}\boldsymbol{\tau}) &\xrightarrow[{}^{\mathcal{X}}\boldsymbol{\tau} \to 0]{} \frac{{}^{\mathcal{E}}Df(\mathcal{X})}{{}^{\mathcal{X}}D\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\tau} \oplus f(\mathcal{X}) \\
+f({}^{\mathcal{E}}\boldsymbol{\tau} \oplus \mathcal{X}) &\xrightarrow[{}^{\mathcal{E}}\boldsymbol{\tau} \to 0]{} f(\mathcal{X}) \oplus \frac{{}^{\mathcal{Y}}Df(\mathcal{X})}{{}^{\mathcal{E}}D\mathcal{X}}\,{}^{\mathcal{E}}\boldsymbol{\tau} .
+\end{aligned}
+++++
+
+=== 다양체에서의 불확실성과 공분산 전파
+
+점 latexmath:[\bar{\mathcal{X}} \in \mathcal{M}] 주위의 국소 섭동 latexmath:[\boldsymbol{\tau}]를 우 latexmath:[\oplus]와 latexmath:[\ominus]를 이용해 접벡터 공간 latexmath:[T_{\bar{\mathcal{X}}}\mathcal{M}]에 정의합니다.
+
+[stem]
+++++
+\mathcal{X} = \bar{\mathcal{X}} \oplus \boldsymbol{\tau}, \qquad \boldsymbol{\tau} = \mathcal{X} \ominus \bar{\mathcal{X}} \in T_{\bar{\mathcal{X}}}\mathcal{M} .
+++++
+
+이제 점 latexmath:[\bar{\mathcal{X}}]에서의 이 접공간 위에 표준 기댓값 연산자 latexmath:[\mathbb{E}[\cdot\]]을 사용해 공분산 행렬을 엄밀하게 정의할 수 있습니다.
+
+[stem]
+++++
+\boldsymbol{\Sigma}_{\mathcal{X}} \triangleq \mathbb{E}[\boldsymbol{\tau}\boldsymbol{\tau}^\top] = \mathbb{E}\!\left[(\mathcal{X} \ominus \bar{\mathcal{X}})(\mathcal{X} \ominus \bar{\mathcal{X}})^\top\right] \in \mathbb{R}^{m \times m} .
+++++
+
+이로써 다양체 위의 가우시안 확률 변수 latexmath:[\mathcal{X} \sim \mathcal{N}(\bar{\mathcal{X}}, \boldsymbol{\Sigma}_{\mathcal{X}})]를 정의할 수 있습니다(<<fig-covariance>> 참조). 표기 자체는 latexmath:[\boldsymbol{\Sigma}_{\mathcal{X}}]라고 쓰지만, 실제로는 접공간 섭동 latexmath:[\boldsymbol{\tau}]의 공분산임을 명심하십시오. 접공간 latexmath:[T\mathcal{M}]의 차원 latexmath:[m]이 다양체 latexmath:[\mathcal{M}]의 자유도와 일치하므로 이 공분산 행렬은 잘 정의됩니다(well-defined).footnote:[단순하게 latexmath:[\boldsymbol{\Sigma}_{\mathcal{X}} \triangleq \mathbb{E}[(\mathcal{X}-\bar{\mathcal{X}})(\mathcal{X}-\bar{\mathcal{X}})^\top\]]처럼 정의하면, 대부분의 비자명한 다양체에서 latexmath:[\mathrm{size}(\mathcal{X}) > \dim(\mathcal{M})]이므로 공분산 행렬이 항상 특이(ill-defined)해집니다.]
+
+[[fig-covariance]]
+.점 latexmath:[\bar{\mathcal{X}} \in \mathcal{M}] 주위의 불확실성은 그 점에서 접하는 벡터 공간(빨간색) 위의 공분산으로 적절히 표현됩니다. latexmath:[\oplus] 연산을 사용하면 접공간의 확률 타원이 다양체 위로 감기며(파란색), 군 위에서 확률이 집중된 영역을 시각화할 수 있습니다.
+image::covariance.png[다양체 위의 불확실성과 공분산 타원,width=80%,align=center]
+
+섭동은 좌 latexmath:[\oplus]와 latexmath:[\ominus]를 이용해 전역 기준, 즉 원점에서의 접공간 latexmath:[T_{\mathcal{E}}\mathcal{M}]에 정의할 수도 있습니다.
+
+[stem]
+++++
+\mathcal{X} = \boldsymbol{\tau} \oplus \bar{\mathcal{X}}, \qquad \boldsymbol{\tau} = \mathcal{X} \ominus \bar{\mathcal{X}} \in T_{\mathcal{E}}\mathcal{M} .
+++++
+
+이를 통해 공분산 식에서 좌 마이너스를 사용하면 전역 기준의 공분산 행렬을 지정할 수 있습니다. 예를 들어 수평면 내 회전을 제외하고 알려진 3D 자세(orientation)는 공분산 latexmath:[{}^{\mathcal{E}}\boldsymbol{\Sigma} = \mathrm{diag}(\sigma_\phi^2, \sigma_\theta^2, \infty)]으로 표현할 수 있습니다. '수평'은 전역적 지정이므로 latexmath:[{}^{\mathcal{E}}\boldsymbol{\Sigma}]는 반드시 전역 기준 좌표계에 정의되어야 합니다.
+
+전역 섭동과 국소 섭동은 수반을 통해 연결되므로, 두 공분산 행렬은 다음과 같이 상호 변환됩니다.
+
+[stem]
+++++
+{}^{\mathcal{E}}\boldsymbol{\Sigma}_{\mathcal{X}} = \mathbf{Ad}^{\mathcal{M}}_{\mathcal{X}}\,{}^{\mathcal{X}}\boldsymbol{\Sigma}_{\mathcal{X}}\,(\mathbf{Ad}^{\mathcal{M}}_{\mathcal{X}})^\top .
+++++
+
+함수 latexmath:[f : \mathcal{M} \to \mathcal{N} ; \; \mathcal{X} \mapsto \mathcal{Y} = f(\mathcal{X})]를 통한 공분산 전파 역시 야코비안 행렬을 이용한 선형 근사만 거치면 익숙한 공식 그대로 얻어집니다.
+
+[stem]
+++++
+\boldsymbol{\Sigma}_{\mathcal{Y}} \approx \frac{Df}{D\mathcal{X}}\,\boldsymbol{\Sigma}_{\mathcal{X}}\,\left(\frac{Df}{D\mathcal{X}}\right)^\top \in \mathbb{R}^{n \times n} .
+++++
+
+=== 다양체에서의 이산 적분
+
+지수 사상 latexmath:[\mathcal{X}(t) = \mathcal{X}_0 \circ \mathrm{Exp}(\mathbf{v}t)]는 상수 속도 latexmath:[\mathbf{v} \in T_{\mathcal{X}_0}\mathcal{M}]를 다양체 위로 연속 시간 적분합니다. 일정하지 않은 속도 latexmath:[\mathbf{v}(t)]는 일반적으로 짧은 구간 latexmath:[\delta t_k] 동안의 구간별 상수(piecewise constant) 속도 latexmath:[\mathbf{v}_k \in T_{\mathcal{X}_{k-1}}\mathcal{M}]로 쪼갠 뒤 다음과 같이 이산 적분으로 다룹니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathcal{X}_k
+&= \mathcal{X}_0 \circ \mathrm{Exp}(\mathbf{v}_1 \delta t_1) \circ \mathrm{Exp}(\mathbf{v}_2 \delta t_2) \circ \cdots \circ \mathrm{Exp}(\mathbf{v}_k \delta t_k) \\
+&= \mathcal{X}_0 \oplus \mathbf{v}_1 \delta t_1 \oplus \mathbf{v}_2 \delta t_2 \oplus \cdots \oplus \mathbf{v}_k \delta t_k .
+\end{aligned}
+++++
+
+이와 동등하게(<<fig-manifold-int>> 참조) latexmath:[\boldsymbol{\tau}_k = \mathbf{v}_k \delta t_k]로 정의하면, 적분 결과를 (작은) 이산 접공간 스텝 latexmath:[\boldsymbol{\tau}_k \in T_{\mathcal{X}_{k-1}}\mathcal{M}]들의 "합"인 latexmath:[\mathcal{X}_k \triangleq \mathcal{X}_0 \oplus \boldsymbol{\tau}_1 \oplus \boldsymbol{\tau}_2 \oplus \cdots \oplus \boldsymbol{\tau}_k]로 구성할 수 있습니다. 이 모든 형태를 재귀식으로 쓰면 다음과 같습니다.
+
+[stem]
+++++
+\mathcal{X}_k = \mathcal{X}_{k-1} \oplus \boldsymbol{\tau}_k = \mathcal{X}_{k-1} \circ \mathrm{Exp}(\boldsymbol{\tau}_k) = \mathcal{X}_{k-1} \circ \mathrm{Exp}(\mathbf{v}_k \delta t_k) .
+++++
+
+[[fig-manifold-int]]
+.다양체 위에서의 운동 적분. 각 운동 데이터는 스텝 latexmath:[\boldsymbol{\tau}_k \in T_{\mathcal{X}_{k-1}}\mathcal{M}]을 생성하며, 이는 국소 운동 증분 또는 '델타' latexmath:[\delta_k = \mathrm{Exp}(\boldsymbol{\tau}_k) \in \mathcal{M}]으로 감긴 뒤 latexmath:[\mathcal{X}_{k-1}]과 합성되어 latexmath:[\mathcal{X}_k = \mathcal{X}_{k-1} \circ \delta_k = \mathcal{X}_{k-1} \circ \mathrm{Exp}(\boldsymbol{\tau}_k) = \mathcal{X}_{k-1} \oplus \boldsymbol{\tau}_k \in \mathcal{M}]을 만듭니다.
+image::manifold_int.png[다양체 위의 이산 운동 적분,width=80%,align=center]
+
+대표적인 예는 3D 각속도 latexmath:[\boldsymbol{\omega}]를 회전 행렬에 적분하는 latexmath:[\mathbf{R}_k = \mathbf{R}_{k-1}\mathrm{Exp}(\boldsymbol{\omega}_k \delta t)]와, 사원수에 적분하는 latexmath:[\mathbf{q}_k = \mathbf{q}_{k-1}\mathrm{Exp}(\boldsymbol{\omega}_k \delta t)]입니다.

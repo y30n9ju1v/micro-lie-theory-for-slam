@@ -1,0 +1,183 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-08]]
+== 2주차: 1D 베이즈 필터에서 2D 로봇 EKF까지
+
+이번 주는 **상태 추정(State Estimation)**의 핵심 리듬인 **예측(Predict) → 갱신(Update)**을 직관적으로 체화하는 주입니다.
+
+[NOTE]
+====
+시각적 직관과 더 풍부한 실습 노트북은 <<Labbe-KF>>(Roger Labbe, *Kalman and Bayesian Filters in Python*, MIT License)의 2~11장을 함께 발췌 참고하시길 권장합니다.
+====
+
+=== 이번 주 핵심 직관
+
+==== 예측과 갱신의 리듬
+
+로봇 위치 추정은 매 스텝 두 단계를 반복합니다.
+
+. **예측(Predict)**: 바퀴 속도·IMU 같은 제어 입력 latexmath:[\mathbf{u}_k]로 상태를 앞으로 밀고, 프로세스 잡음 latexmath:[\mathbf{Q}]만큼 불확실성(공분산 latexmath:[\mathbf{P}])을 **키웁니다.**
+. **갱신(Update)**: 랜드마크·GNSS 같은 관측값 latexmath:[\mathbf{z}_k]와 예측 관측값 latexmath:[\hat{\mathbf{z}}_k]의 차이(**혁신, innovation** latexmath:[\mathbf{y}_k = \mathbf{z}_k - h(\hat{\mathbf{x}})])로 상태를 보정하고, 공분산을 **줄입니다.**
+
+==== EKF의 세 가지 흔한 함정
+
+실제 2D 로봇 EKF를 구현할 때 초보자가 가장 자주 겪는 버그는 아래 세 가지입니다.
+
+* **각도 래핑(Angle wrapping) 누락**: latexmath:[179^\circ - (-179^\circ)]는 latexmath:[358^\circ]가 아니라 latexmath:[-2^\circ]입니다. 상태 갱신과 방위각 혁신 ``y[1]``에 반드시 ``wrap_angle``을 적용해야 합니다.
+* **공분산 대칭성·양정치성 붕괴**: 단순식 latexmath:[\mathbf{P} = (\mathbf{I} - \mathbf{K}\mathbf{H})\mathbf{P}]는 수치 오차로 비대칭이 되기 쉽습니다. 아래 코드처럼 **Joseph form**을 쓰면 수치적으로 훨씬 안정적입니다.
+* **latexmath:[\mathbf{Q}]와 latexmath:[\mathbf{R}]의 균형 상실**: latexmath:[\mathbf{Q}]가 너무 작으면 필터가 관측을 무시하고, latexmath:[\mathbf{R}]가 너무 작으면 센서 노이즈에 과적합되어 궤적이 심하게 흔들립니다.
+
+=== 실습 드릴: ``examples/week2_ekf_2d.py``
+
+아래 코드는 1D 이산 베이즈 필터(복도 문 센서)와 2D 유니사이클 로봇 EKF 위치 추정기입니다. 특히 **순수 적분(Dead Reckoning)**과 EKF의 RMSE, 그리고 ``Q``/``R``을 극단값(``1e-3``)으로 줄였을 때의 오차 변화를 함께 비교합니다.
+
+[source,python]
+----
+"""Week 2 Ultralearning Drill: 1D Bayes Filter and 2D Robot EKF Localization.
+
+Run: uv run --with numpy python3 examples/week2_ekf_2d.py
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def wrap_angle(angle: float) -> float:
+    return float((angle + np.pi) % (2.0 * np.pi) - np.pi)
+
+
+def bayes_filter_1d(belief: np.ndarray, p_move: float, z: int, sensor_hit: float) -> np.ndarray:
+    """Discrete 1D histogram Bayes filter on a cyclic corridor."""
+    n = belief.size
+    # Predict: shift right by 1 cell with probability p_move
+    pred = (1.0 - p_move) * belief + p_move * np.roll(belief, 1)
+    # Doors at indices [0, 1, 5]
+    doors = np.zeros(n, dtype=bool)
+    doors[[0, 1, 5]] = True
+    likelihood = np.where(doors == bool(z), sensor_hit, 1.0 - sensor_hit)
+    post = pred * likelihood
+    return post / post.sum()
+
+
+def ekf_predict(
+    x: np.ndarray, P: np.ndarray, u: np.ndarray, dt: float, Q: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Unicycle motion model prediction: x=[px, py, theta], u=[v, omega]."""
+    px, py, th = x
+    v, w = u
+    x_pred = np.array([px + v * np.cos(th) * dt, py + v * np.sin(th) * dt, wrap_angle(th + w * dt)])
+    F = np.array([
+        [1.0, 0.0, -v * np.sin(th) * dt],
+        [0.0, 1.0, v * np.cos(th) * dt],
+        [0.0, 0.0, 1.0],
+    ])
+    P_pred = F @ P @ F.T + Q
+    return x_pred, P_pred
+
+
+def ekf_update_range_bearing(
+    x: np.ndarray, P: np.ndarray, landmark: np.ndarray, z: np.ndarray, R: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Range-bearing observation update to a known 2D landmark."""
+    dx = landmark[0] - x[0]
+    dy = landmark[1] - x[1]
+    q = dx * dx + dy * dy
+    r = np.sqrt(q)
+    z_hat = np.array([r, wrap_angle(np.arctan2(dy, dx) - x[2])])
+
+    H = np.array([
+        [-dx / r, -dy / r, 0.0],
+        [dy / q, -dx / q, -1.0],
+    ])
+    y = np.array([z[0] - z_hat[0], wrap_angle(z[1] - z_hat[1])])
+    S = H @ P @ H.T + R
+    K = P @ H.T @ np.linalg.inv(S)
+
+    x_new = x + K @ y
+    x_new[2] = wrap_angle(x_new[2])
+    I = np.eye(3)
+    # Joseph form preserves symmetry and positive semi-definiteness
+    P_new = (I - K @ H) @ P @ (I - K @ H).T + K @ R @ K.T
+    return x_new, P_new
+
+
+def run_simulation(Q_scale: float = 1.0, R_scale: float = 1.0) -> tuple[float, float]:
+    rng = np.random.default_rng(7)
+    dt = 0.1
+    steps = 150
+    landmarks = np.array([[5.0, 0.0], [5.0, 8.0], [-4.0, 6.0]])
+
+    x_true = np.array([0.0, 0.0, 0.0])
+    x_dr = x_true.copy()
+    x_est = x_true.copy()
+    P_est = np.diag([0.2**2, 0.2**2, np.deg2rad(5.0) ** 2])
+
+    Q = np.diag([0.05**2, 0.05**2, np.deg2rad(1.0) ** 2]) * Q_scale
+    R = np.diag([0.15**2, np.deg2rad(2.0) ** 2]) * R_scale
+
+    dr_errs, ekf_errs = [], []
+    for k in range(steps):
+        u_true = np.array([1.0, 0.25 * np.sin(0.05 * k)])
+        x_true = np.array([
+            x_true[0] + u_true[0] * np.cos(x_true[2]) * dt,
+            x_true[1] + u_true[0] * np.sin(x_true[2]) * dt,
+            wrap_angle(x_true[2] + u_true[1] * dt),
+        ])
+        u_noisy = u_true + rng.normal(0.0, [0.15, np.deg2rad(4.0)])
+        x_dr, _ = ekf_predict(x_dr, P_est, u_noisy, dt, Q)
+        x_est, P_est = ekf_predict(x_est, P_est, u_noisy, dt, Q)
+
+        lm = landmarks[k % len(landmarks)]
+        dx, dy = lm[0] - x_true[0], lm[1] - x_true[1]
+        z = np.array([
+            np.hypot(dx, dy) + rng.normal(0.0, 0.15),
+            wrap_angle(np.arctan2(dy, dx) - x_true[2] + rng.normal(0.0, np.deg2rad(2.0))),
+        ])
+        x_est, P_est = ekf_update_range_bearing(x_est, P_est, lm, z, R)
+
+        dr_errs.append(np.linalg.norm(x_dr[:2] - x_true[:2]))
+        ekf_errs.append(np.linalg.norm(x_est[:2] - x_true[:2]))
+
+    return float(np.sqrt(np.mean(np.square(dr_errs)))), float(np.sqrt(np.mean(np.square(ekf_errs))))
+
+
+def main() -> None:
+    # 1D Bayes filter sanity check
+    b = np.full(10, 0.1)
+    for _ in range(3):
+        b = bayes_filter_1d(b, p_move=0.9, z=1, sensor_hit=0.85)
+    assert np.isclose(b.sum(), 1.0)
+    assert b.max() > 0.2
+
+    # 2D EKF vs dead reckoning
+    dr_rmse, ekf_rmse = run_simulation(1.0, 1.0)
+    assert ekf_rmse < dr_rmse * 0.4, f"EKF did not beat DR: {ekf_rmse:.3f} vs {dr_rmse:.3f}"
+    _, ekf_trust_q = run_simulation(1e-3, 1.0)
+    _, ekf_trust_r = run_simulation(1.0, 1e-3)
+    print(
+        f"[PASS] Week 2: DR RMSE={dr_rmse:.3f}m, EKF RMSE={ekf_rmse:.3f}m, "
+        f"tiny-Q RMSE={ekf_trust_q:.3f}m, tiny-R RMSE={ekf_trust_r:.3f}m"
+    )
+
+
+if __name__ == "__main__":
+    main()
+----
+
+==== 실행 결과
+
+[source,text]
+----
+[PASS] Week 2: DR RMSE=0.518m, EKF RMSE=0.091m, tiny-Q RMSE=0.090m, tiny-R RMSE=0.193m
+----
+
+관측 노이즈 공분산 ``R``을 실제보다 1,000배 작게 속이면(``tiny-R``) EKF가 시끄러운 랜드마크 관측을 지나치게 믿어 **RMSE가 0.091m에서 0.193m로 두 배 이상 악화**됩니다.
+
+=== 2주차 울트라 러닝 체크리스트
+
+* [ ] ``ekf_update_range_bearing``에서 ``wrap_angle(z[1] - z_hat[1])``을 제거하면 로봇이 latexmath:[\pm\pi] 경계를 넘을 때 어떤 일이 벌어지는지 예측하고 실행해 보았다.
+* [ ] ``H`` 행렬(거리·방위각 관측 모델의 야코비안)을 1주차의 ``numerical_jacobian``으로 수치 검증했다.
+* [ ] 본서 `slam_in_autonomous_driving`의 3장(ESKF)에서 **오차 상태(error state)**를 쓰는 이유와 일반 EKF의 차이를 3줄로 정리했다.

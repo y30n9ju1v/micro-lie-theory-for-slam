@@ -1,0 +1,182 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-09]]
+== 3주차: 리 군·리 대수를 Python 코드로 검증하기
+
+이번 주에는 1부(<<ch-02,2장>>, <<ch-03,3장>>)와 부록(<<app-so3,부록 B>>, <<app-se3,부록 D>>)에서 다룬 핵심 공식을 **단 150줄의 순수 ``numpy`` 코드**로 옮겨 수치적으로 직접 확인합니다.
+
+=== 왜 회전 행렬을 ``R + dR``로 더하면 안 되는가?
+
+3D 회전 행렬 latexmath:[\mathbf{R} \in SO(3)]는 직교성(latexmath:[\mathbf{R}^\top\mathbf{R} = \mathbf{I}])과 latexmath:[\det\mathbf{R} = 1]을 만족하는 곡면(다양체) 위의 점입니다. 접공간 벡터 latexmath:[\delta\boldsymbol{\theta}]를 선형 덧셈으로 바로 더하면(``R0 + R0 @ hat3(big_dw)``) 결과 행렬이 **곡면 밖으로 튕겨 나가 직교성이 깨집니다.** 반면 리 군의 우 섭동 업데이트 ``R0 @ so3_exp(big_dw)``는 크기가 아무리 커도 정확히 latexmath:[SO(3)] 위에 머무릅니다.
+
+=== 실습 드릴: ``examples/week3_lie_groups.py``
+
+이 드릴은 다음 6가지 항등식을 기계 정밀도 수준(``1e-10`` ~ ``1e-16``)으로 검증합니다.
+
+. ``so3_exp`` / ``so3_log`` 왕복 일치 및 latexmath:[\mathbf{R}^\top\mathbf{R} = \mathbf{I}], latexmath:[\det\mathbf{R} = 1]
+. 우 야코비안 항등식: latexmath:[\mathrm{Log}(\mathrm{Exp}(\boldsymbol{\theta})^\top \mathrm{Exp}(\boldsymbol{\theta} + \delta\boldsymbol{\theta})) \approx \mathbf{J}_r(\boldsymbol{\theta})\,\delta\boldsymbol{\theta}]
+. 좌·우 야코비안 관계: latexmath:[\mathbf{J}_l(\boldsymbol{\theta}) = \mathbf{J}_r(-\boldsymbol{\theta}) = \mathbf{J}_r(\boldsymbol{\theta})^\top]
+. ``se3_exp`` / ``se3_log`` 왕복 일치(Joan Solà의 latexmath:[\boldsymbol{\xi} = [\boldsymbol{\rho}, \boldsymbol{\theta}\]^\top] 규약)
+. 수반(Adjoint) 항등식: latexmath:[\mathbf{T}\,\mathrm{Exp}(\boldsymbol{\tau})\,\mathbf{T}^{-1} = \mathrm{Exp}(\mathbf{Ad}_{\mathbf{T}}\boldsymbol{\tau})]
+. 단순 선형 덧셈 대비 리 군 곱셈 업데이트의 직교성 오차 비교
+
+[source,python]
+----
+"""Week 3 Ultralearning Drill: SO(2), SO(3), SE(2), SE(3) Lie Group Primitives.
+
+Verifies Exp/Log round-trip, adjoint identities, and left/right Jacobians against
+numerical finite differences following Joan Sola's Micro Lie Theory conventions.
+
+Run: uv run --with numpy python3 examples/week3_lie_groups.py
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def hat3(w: np.ndarray) -> np.ndarray:
+    wx, wy, wz = w
+    return np.array([
+        [0.0, -wz, wy],
+        [wz, 0.0, -wx],
+        [-wy, wx, 0.0],
+    ], dtype=float)
+
+
+def vee3(W: np.ndarray) -> np.ndarray:
+    return np.array([W[2, 1], W[0, 2], W[1, 0]], dtype=float)
+
+
+def so3_exp(theta: np.ndarray) -> np.ndarray:
+    angle = float(np.linalg.norm(theta))
+    K = hat3(theta)
+    if angle < 1e-8:
+        return np.eye(3) + K + 0.5 * (K @ K)
+    return np.eye(3) + (np.sin(angle) / angle) * K + ((1.0 - np.cos(angle)) / (angle**2)) * (K @ K)
+
+
+def so3_log(R: np.ndarray) -> np.ndarray:
+    cos_val = np.clip(0.5 * (np.trace(R) - 1.0), -1.0, 1.0)
+    angle = float(np.arccos(cos_val))
+    if angle < 1e-8:
+        return vee3(0.5 * (R - R.T))
+    return (angle / (2.0 * np.sin(angle))) * vee3(R - R.T)
+
+
+def so3_jr(theta: np.ndarray) -> np.ndarray:
+    """Right Jacobian of SO(3): Exp(theta + dtheta) ~= Exp(theta) Exp(Jr(theta) dtheta)."""
+    angle = float(np.linalg.norm(theta))
+    K = hat3(theta)
+    if angle < 1e-7:
+        return np.eye(3) - 0.5 * K + (1.0 / 6.0) * (K @ K)
+    return (
+        np.eye(3)
+        - ((1.0 - np.cos(angle)) / (angle**2)) * K
+        + ((angle - np.sin(angle)) / (angle**3)) * (K @ K)
+    )
+
+
+def so3_jl(theta: np.ndarray) -> np.ndarray:
+    """Left Jacobian of SO(3): Jl(theta) = Jr(-theta) = Jr(theta)^T."""
+    return so3_jr(-theta)
+
+
+def se3_exp(xi: np.ndarray) -> np.ndarray:
+    """SE(3) exponential map with xi = [rho (3), theta (3)] (Sola convention)."""
+    rho, theta = xi[:3], xi[3:]
+    R = so3_exp(theta)
+    V = so3_jl(theta)
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = V @ rho
+    return T
+
+
+def se3_log(T: np.ndarray) -> np.ndarray:
+    R = T[:3, :3]
+    t = T[:3, 3]
+    theta = so3_log(R)
+    V_inv = np.linalg.inv(so3_jl(theta))
+    rho = V_inv @ t
+    return np.concatenate([rho, theta])
+
+
+def se3_adjoint(T: np.ndarray) -> np.ndarray:
+    R = T[:3, :3]
+    t = T[:3, 3]
+    Ad = np.zeros((6, 6))
+    Ad[:3, :3] = R
+    Ad[:3, 3:] = hat3(t) @ R
+    Ad[3:, 3:] = R
+    return Ad
+
+
+def main() -> None:
+    rng = np.random.default_rng(123)
+
+    # 1. SO(3) Exp/Log round-trip and manifold property
+    for _ in range(10):
+        w = rng.normal(0.0, 0.7, 3)
+        R = so3_exp(w)
+        assert np.allclose(R.T @ R, np.eye(3), atol=1e-12)
+        assert np.isclose(np.linalg.det(R), 1.0, atol=1e-12)
+        assert np.allclose(so3_log(R), w, atol=1e-10)
+
+    # 2. SO(3) Right Jacobian identity: Log(Exp(w)^T Exp(w + dw)) ~= Jr(w) dw
+    w = np.array([0.4, -0.3, 0.6])
+    dw = np.array([1e-6, -2e-6, 1.5e-6])
+    lhs = so3_log(so3_exp(w).T @ so3_exp(w + dw))
+    rhs = so3_jr(w) @ dw
+    assert np.allclose(lhs, rhs, atol=1e-11)
+
+    # 3. SO(3) Left Jacobian identity: Jl(w) == Jr(w)^T
+    assert np.allclose(so3_jl(w), so3_jr(w).T, atol=1e-12)
+
+    # 4. SE(3) Exp/Log round-trip
+    xi = np.array([1.2, -0.5, 0.3, 0.2, -0.4, 0.5])
+    T = se3_exp(xi)
+    assert np.allclose(se3_log(T), xi, atol=1e-10)
+
+    # 5. SE(3) Adjoint identity: T Exp(tau) T^-1 == Exp(Ad_T tau)
+    tau = np.array([0.1, -0.2, 0.15, -0.05, 0.08, -0.03])
+    lhs_T = T @ se3_exp(tau) @ np.linalg.inv(T)
+    rhs_T = se3_exp(se3_adjoint(T) @ tau)
+    assert np.allclose(lhs_T, rhs_T, atol=1e-10)
+
+    # 6. Small-angle check: R + dR leaves SO(3), R Exp(dw) stays on SO(3)
+    R0 = so3_exp(w)
+    big_dw = np.array([0.2, -0.1, 0.15])
+    R_naive = R0 + R0 @ hat3(big_dw)
+    R_lie = R0 @ so3_exp(big_dw)
+    err_naive = np.linalg.norm(R_naive.T @ R_naive - np.eye(3))
+    err_lie = np.linalg.norm(R_lie.T @ R_lie - np.eye(3))
+    assert err_lie < 1e-14 and err_naive > 0.05
+
+    print(
+        f"[PASS] Week 3: Jr err={np.linalg.norm(lhs - rhs):.2e}, "
+        f"Ad err={np.linalg.norm(lhs_T - rhs_T):.2e}, "
+        f"orthogonality naive={err_naive:.3e} vs Lie={err_lie:.2e}"
+    )
+
+
+if __name__ == "__main__":
+    main()
+----
+
+==== 실행 결과
+
+[source,text]
+----
+[PASS] Week 3: Jr err=1.99e-13, Ad err=3.37e-16, orthogonality naive=1.025e-01 vs Lie=1.41e-16
+----
+
+단순 덧셈의 직교성 오차는 **``0.1025``**에 달하는 반면, 리 군 지수 사상 업데이트의 오차는 **``1.41e-16``**(배정밀도 부동소수점 한계)입니다.
+
+=== 3주차 울트라 러닝 체크리스트
+
+* [ ] ``so3_exp``에서 ``angle < 1e-8`` 분기를 지우고 latexmath:[\boldsymbol{\theta} = \mathbf{0}]을 넣었을 때 왜 ``NaN``이 발생하는지 확인했다.
+* [ ] ``se3_exp``에서 ``V = so3_jl(theta)`` 대신 항등행렬 ``I``를 넣으면 어떤 항등식(왕복 일치·수반 항등식)이 먼저 깨지는지 실험했다.
+* [ ] ``so3_log``에서 latexmath:[\theta \approx \pi](반바퀴 회전) 근처의 특이점을 메모하고, 4원수(quaternion) 표현이 이를 어떻게 피하는지 <<app-so3,부록 B>>와 비교했다.

@@ -1,0 +1,241 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-10]]
+== 4주차: 2D Gauss-Newton ICP와 본서 진입 로드맵
+
+드디어 1~3주차의 모든 도구(SVD·최소제곱·야코비안·EKF·리 군 섭동)가 하나로 합쳐지는 주차입니다. 이번 주에는 **SE(2) 다양체 위의 2D Gauss-Newton ICP**를 백지에서 구현하고, <<Gao-SAD>>(*SLAM in Robotics and Autonomous Driving*)로 매끄럽게 넘어가는 연결 지도를 완성합니다.
+
+=== 좌 섭동 기반 2D ICP 야코비안 유도
+
+현재 추정 포즈 latexmath:[\mathbf{T} \in SE(2)]로 소스 점 latexmath:[\mathbf{p}]를 월드 좌표계로 변환한 점을 latexmath:[\mathbf{p}_w = \mathbf{T}\mathbf{p} = [p_x, p_y\]^\top], 가장 가까운 타깃 점을 latexmath:[\mathbf{q}]라 합시다. 잔차는 latexmath:[\mathbf{r} = \mathbf{p}_w - \mathbf{q}]입니다.
+
+포즈에 작은 **좌 섭동(left perturbation)** latexmath:[\delta\boldsymbol{\xi} = [\delta t_x, \delta t_y, \delta\theta\]^\top]을 가하면:
+
+[stem]
+++++
+\exp(\delta\boldsymbol{\xi}^\wedge)\,\mathbf{p}_w \approx
+\begin{bmatrix} 1 & -\delta\theta & \delta t_x \\ \delta\theta & 1 & \delta t_y \\ 0 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} p_x \\ p_y \\ 1 \end{bmatrix}
+= \mathbf{p}_w +
+\underbrace{\begin{bmatrix} 1 & 0 & -p_y \\ 0 & 1 & p_x \end{bmatrix}}_{\mathbf{J}}
+\begin{bmatrix} \delta t_x \\ \delta t_y \\ \delta\theta \end{bmatrix}
+++++
+
+따라서 Gauss-Newton 정규방정식은 latexmath:[\mathbf{H} = \sum \mathbf{J}^\top \mathbf{J}], latexmath:[\mathbf{b} = \sum \mathbf{J}^\top \mathbf{r}], latexmath:[\delta\boldsymbol{\xi} = -(\mathbf{H} + \lambda\mathbf{I})^{-1}\mathbf{b}]가 되며, 포즈는 ``T = se2_exp(step) @ T``로 다양체 위에서 갱신합니다.
+
+=== 실습 드릴: ``examples/week4_icp_2d.py``
+
+아래 스크립트는 **① 대략적인 오도메트리 초기값(``[0.55, -0.35, 10°]``)**에서 시작할 때와 **② 무지한 영벡터 초기값(``[0, 0, 0]``)**에서 시작할 때의 수렴 결과를 극적으로 대비합니다.
+
+[source,python]
+----
+"""Week 4 Ultralearning Drill: 2D Gauss-Newton ICP on SE(2) from Scratch.
+
+Run: uv run --with numpy python3 examples/week4_icp_2d.py
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def se2_from_vec(pose: np.ndarray) -> np.ndarray:
+    tx, ty, th = pose
+    c, s = np.cos(th), np.sin(th)
+    return np.array([
+        [c, -s, tx],
+        [s, c, ty],
+        [0.0, 0.0, 1.0],
+    ], dtype=float)
+
+
+def se2_exp(xi: np.ndarray) -> np.ndarray:
+    """Exact SE(2) exponential map with xi = [rho_x, rho_y, theta]."""
+    vx, vy, th = xi
+    if abs(th) < 1e-8:
+        V = np.eye(2) + 0.5 * np.array([[0.0, -th], [th, 0.0]])
+    else:
+        s, c = np.sin(th), np.cos(th)
+        V = np.array([[s / th, -(1.0 - c) / th], [(1.0 - c) / th, s / th]])
+    T = np.eye(3)
+    T[:2, :2] = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    T[:2, 2] = V @ np.array([vx, vy])
+    return T
+
+
+def se2_transform(T: np.ndarray, pts: np.ndarray) -> np.ndarray:
+    return (T[:2, :2] @ pts.T).T + T[:2, 2]
+
+
+def find_nearest_neighbors(src: np.ndarray, dst: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    diff = src[:, None, :] - dst[None, :, :]
+    dists = np.linalg.norm(diff, axis=2)
+    idx = np.argmin(dists, axis=1)
+    return idx, dists[np.arange(src.shape[0]), idx]
+
+
+def gauss_newton_icp_2d(
+    src: np.ndarray,
+    dst: np.ndarray,
+    init_pose: np.ndarray | None = None,
+    max_iters: int = 25,
+    max_dist: float = 2.0,
+) -> tuple[np.ndarray, list[float]]:
+    """Point-to-point 2D ICP using left-perturbation Gauss-Newton updates on SE(2)."""
+    T = se2_from_vec(np.zeros(3) if init_pose is None else init_pose)
+    history: list[float] = []
+
+    for _ in range(max_iters):
+        p_world = se2_transform(T, src)
+        nn_idx, dists = find_nearest_neighbors(p_world, dst)
+        mask = dists < max_dist
+        if mask.sum() < 3:
+            break
+
+        H = np.zeros((3, 3), dtype=float)
+        b = np.zeros(3, dtype=float)
+        total_err = 0.0
+
+        for p, q in zip(p_world[mask], dst[nn_idx[mask]]):
+            # Residual r = p_world - q; left perturbation dp ~= [dtx, dty, dtheta] -> [I, hat(p)]
+            r = p - q
+            J = np.array([
+                [1.0, 0.0, -p[1]],
+                [0.0, 1.0, p[0]],
+            ], dtype=float)
+            H += J.T @ J
+            b += J.T @ r
+            total_err += float(r @ r)
+
+        history.append(total_err / mask.sum())
+        step = -np.linalg.solve(H + 1e-6 * np.eye(3), b)
+        # Update pose on SE(2) manifold via exact left exponential map
+        T = se2_exp(step) @ T
+        if np.linalg.norm(step) < 1e-6:
+            break
+
+    return T, history
+
+
+def main() -> None:
+    rng = np.random.default_rng(2026)
+
+    # Rich 2D feature point cloud (non-degenerate in both translation and rotation)
+    dst = rng.uniform(-3.0, 3.0, (60, 2))
+
+    true_pose = np.array([0.8, -0.5, np.deg2rad(18.0)])
+    T_true = se2_from_vec(true_pose)
+    T_true_inv = np.linalg.inv(T_true)
+    # src is observed in the moved robot frame (plus 1 cm sensor noise)
+    src = se2_transform(T_true_inv, dst) + rng.normal(0.0, 0.01, dst.shape)
+
+    # 1) Rough odometry prior -> converges to sub-millimeter accuracy
+    init_pose = np.array([0.55, -0.35, np.deg2rad(10.0)])
+    T_est, hist = gauss_newton_icp_2d(src, dst, init_pose=init_pose, max_iters=60)
+    t_err = float(np.linalg.norm(T_est[:2, 2] - T_true[:2, 2]))
+    th_true = np.arctan2(T_true[1, 0], T_true[0, 0])
+    th_est = np.arctan2(T_est[1, 0], T_est[0, 0])
+    th_err_deg = float(np.rad2deg(abs((th_est - th_true + np.pi) % (2.0 * np.pi) - np.pi)))
+
+    # 2) Naive zero initialization -> trapped in a local minimum (classic SLAM failure mode)
+    T_zero, _ = gauss_newton_icp_2d(src, dst, init_pose=np.zeros(3), max_iters=60)
+    t_err_zero = float(np.linalg.norm(T_zero[:2, 2] - T_true[:2, 2]))
+
+    assert t_err < 0.01, f"Translation error too high: {t_err:.4f}"
+    assert th_err_deg < 0.5, f"Rotation error too high: {th_err_deg:.3f} deg"
+    assert hist[-1] < hist[0] * 0.01
+    assert t_err_zero > 0.2
+
+    print(
+        f"[PASS] Week 4: iters={len(hist)}, mse {hist[0]:.4f} -> {hist[-1]:.6f}, "
+        f"odom_init t_err={t_err:.4f}m ({th_err_deg:.3f} deg) vs zero_init t_err={t_err_zero:.4f}m"
+    )
+
+
+if __name__ == "__main__":
+    main()
+----
+
+==== 실행 결과
+
+[source,text]
+----
+[PASS] Week 4: iters=6, mse 0.1251 -> 0.000230, odom_init t_err=0.0003m (0.051 deg) vs zero_init t_err=0.8521m
+----
+
+* 오도메트리 초기값이 주어지면 단 **6회 반복**만에 **0.3 mm / 0.051°** 정밀도로 수렴합니다.
+* 반대로 초기값 없이 영벡터에서 출발하면 잘못된 최근접 이웃 대응에 갇혀 **0.85 m** 오차의 지역 최솟값(local minimum)으로 빠집니다. 이것이 실제 자율주행 SLAM에서 **IMU/휠 오도메트리를 반드시 초기 추정치로 결합(LIO)**하는 이유입니다.
+
+=== 『자율주행과 로보틱스를 위한 SLAM』 연결 지도
+
+4주 드릴을 모두 통과했다면, 이제 <<Gao-SAD>>(`books/slam_in_autonomous_driving`)의 각 장이 다음과 같이 1:1로 연결됩니다.
+
+[options="header",cols="1,2,2"]
+|===
+| 본서(`slam_in_autonomous_driving`) | 핵심 개념 | 연결되는 워크북 내용
+
+| 2장 기본 수학 복습
+| 리 군/리 대수, 칼만 필터, 운동학
+| 1부 전체 + 1~3주차 드릴
+
+| 3장 관성 항법과 통합 항법
+| ESKF 예측·갱신, GNSS 융합
+| 2주차 EKF + 3주차 우 섭동
+
+| 4장 사전 적분
+| 바이어스 야코비안, 회전 오차 항등식
+| 1부 <<ch-03,3장>> 미분 규칙 + <<app-so3,부록 B>>
+
+| 5장 기본 포인트 클라우드 처리
+| Kd-트리, 옥트리, SVD 평면/직선 피팅
+| 1주차 ``fit_line_svd``
+
+| 6장 2D 라이다 SLAM
+| 2D ICP, 가능도 필드, 서브맵, 포즈 그래프
+| 4주차 ``gauss_newton_icp_2d``
+
+| 7~8장 3D 라이다·강결합 LIO
+| 3D ICP/NDT, IESKF, 좌·우 야코비안
+| <<app-se3,부록 D>> + 3·4주차 결합
+|===
+
+=== 대표 실패 모드 진단표 (오답 포트폴리오)
+
+[options="header",cols="1,2,2"]
+|===
+| 증상 | 가장 흔한 원인 | 첫 진단 행동
+
+| 회전 오차가 시간이 갈수록 발산
+| ``R + dR`` 덧셈 갱신 또는 직교화 누락
+| 매 스텝 ``norm(R.T @ R - I)`` 출력
+
+| latexmath:[\pm\pi] 근처에서 로봇이 갑자기 한 바퀴 튐
+| 각도 차이에 ``wrap_angle`` 미적용
+| 혁신 벡터 ``y[1]`` 범위가 latexmath:[-\pi \sim \pi]인지 단언
+
+| ICP가 엉뚱한 위치에서 수렴 종료
+| 초기 포즈 오차 과다 또는 균일한 복도 퇴화
+| 초기 대응점 오차(MSE) 및 ``H``의 조건수(eigenvalues) 확인
+
+| 필터가 센서 노이즈에 심하게 출렁임
+| 관측 공분산 ``R`` 과소 설정
+| ``Q``, ``R`` 스케일을 10배 단위로 조절하며 RMSE 비교
+|===
+
+=== 4주차 울트라 러닝 실험 기록지 (복사해서 사용)
+
+[source,text]
+----
+====================================================================
+[SLAM 기초 울트라 러닝 실험 기록지]
+날짜: YYYY-MM-DD   |   주차 / 파일: Week __ / examples/week__.py
+====================================================================
+1. 오늘의 목표 (함수 1개 / 항등식 1개):
+2. 실행 전 결과 예측:
+3. 실제 출력 및 오차 수치:
+4. 예상과 달랐던 지점 및 원인 (좌표계 / 부호 / 각도 래핑 / Q·R):
+5. D+7 백지 재구현 체크: [ ] 통과
+====================================================================
+----

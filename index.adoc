@@ -1,0 +1,88 @@
+= 로보틱스 상태 추정을 위한 마이크로 리 이론과 4주 SLAM 기초 워크북
+Joan Solà, Jeremie Deray, Dinesh Atchuthan (원저) · 4주 울트라 러닝 한국어판
+:doctype: book
+:encoding: utf-8
+:lang: ko
+:stem: latexmath
+:imagesdir: images
+:icons: font
+:toc: left
+:toclevels: 3
+:toc-title: 목차
+:sectnums:
+:sectnumlevels: 3
+:sectanchors:
+:sectlinks:
+:chapter-signifier!:
+:appendix-caption: 부록
+:figure-caption: 그림
+:table-caption: 표
+:listing-caption: 코드
+:example-caption: 예제
+:note-caption: 참고
+:tip-caption: 팁
+:important-caption: 중요
+:warning-caption: 주의
+:caution-caption: 경고
+:xrefstyle: short
+:source-highlighter: rouge
+
+// ============================================================================
+// 앞부분 (Front Matter)
+// ============================================================================
+
+include::00-preface.adoc[]
+
+// ============================================================================
+// 1부: 마이크로 리 이론 (원문 번역: arXiv:1812.01537v9)
+// ============================================================================
+
+[[part-micro-lie-theory]]
+= 1부: 로보틱스 상태 추정을 위한 마이크로 리 이론
+
+include::01-introduction.adoc[]
+
+include::02-lie-theory-for-estimation.adoc[]
+
+include::03-derivation-rules.adoc[]
+
+include::04-composite-manifolds.adoc[]
+
+include::05-localization-example.adoc[]
+
+include::06-conclusion.adoc[]
+
+// ============================================================================
+// 2부: 4주 SLAM 기초 울트라 러닝 워크북 (Python 검증 드릴)
+// ============================================================================
+
+[[part-ultralearning-workbook]]
+= 2부: 4주 SLAM 기초 울트라 러닝 워크북
+
+include::07-week1-linalg-and-gaussian.adoc[]
+
+include::08-week2-bayes-and-ekf.adoc[]
+
+include::09-week3-lie-groups-python.adoc[]
+
+include::10-week4-mini-icp-and-roadmap.adoc[]
+
+// ============================================================================
+// 부록: 주요 리 군 공식 치트시트 (원문 부록 번역)
+// ============================================================================
+
+include::A1-so2.adoc[]
+
+include::A2-so3.adoc[]
+
+include::A3-se2.adoc[]
+
+include::A4-se3.adoc[]
+
+include::A5-rn.adoc[]
+
+// ============================================================================
+// 참고문헌
+// ============================================================================
+
+include::references.adoc[]

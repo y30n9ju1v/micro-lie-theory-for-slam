@@ -1,0 +1,25 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[bibliography]
+== 참고문헌
+
+* [[[ABBASPOUR-2007-Basic_Lie_theory]]] Abbaspour, Hossein, Moskowitz, Martin (2007). Basic Lie Theory. __WORLD SCIENTIFIC__. https://worldscientific.com/doi/abs/10.1142/6462
+* [[[Howe-Basic_Lie]]] Rober Howe (1983). Very basic Lie theory. __The American Mathematical Monthly__.
+* [[[STILLWELL-08]]] John Stillwell (2008). Naive Lie Theory. __Springer-Verlag New York__.
+* [[[BARFOOT-17-Estimation]]] Barfoot, Timothy D. (2017). State Estimation for Robotics. __Cambridge University Press__.
+* [[[EADE-Lie]]] Ethan Eade (n.d.). Lie Groups for 2D and 3D Transformations.
+* [[[forster2017-TRO]]] C. Forster, L. Carlone, F. Dellaert, D. Scaramuzza (2017). On-Manifold Preintegration for Real-Time Visual--Inertial Odometry. __IEEE Transactions on Robotics__.
+* [[[DERAY-20-manif]]] J\'er\'emie Deray, Joan Sol\`a (2020). Manif: A micro Lie theory library for state estimation in robotics applications. __Journal of Open Source Software__. https://doi.org/10.21105/joss.01371
+* [[[GALLEGO-13]]] Guillermo Gallego, Anthony Yezzi (2013). A compact formula for the derivative of a 3-D rotation in exponential coordinates.
+* [[[DELLAERT-IJRR-06]]] F. Dellaert, M. Kaess (2006). Square Root SAM: Simultaneous Localization and Mapping via Square Root Information Smoothing. __IJRR__.
+* [[[KAESS-11-ISAM2]]] M. Kaess, H. Johannsson, R. Roberts, V. Ila, J. Leonard, F. Dellaert (2011). iSAM2: Incremental smoothing and mapping with fluid relinearization and incremental variable reordering. __Robotics and Automation (ICRA), 2011 IEEE International Conference on__.
+* [[[KUMMERLE-11-G2O]]] Kummerle, R., Grisetti, G., Strasdat, H., Konolige, K., Burgard, W. (2011). G2o: A general framework for graph optimization. __Robotics and Automation (ICRA), 2011 IEEE International Conference on__.
+* [[[ILA-17_SLAM++]]] Viorela Ila, Lukas Polok, Marek Solony, Pavel Svoboda (2017). SLAM++ - A highly efficient and temporally scalable incremental SLAM framework. __The International Journal of Robotics Research__. https://doi.org/10.1177/0278364917691110
+* [[[SOLA-17-Quaternion]]] Unknown (2017). Quaternion kinematics for the error-state Kalman filter. __CoRR__. http://arxiv.org/abs/1711.02508
+* [[[BARFOOT-14]]] T. D. Barfoot, P. T. Furgale (2014). Associating Uncertainty With Three-Dimensional Poses for Use in Estimation Problems. __IEEE Transactions on Robotics__.
+* [[[Labbe-KF]]] Roger R. Labbe Jr. (2015–). Kalman and Bayesian Filters in Python. https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python
+* [[[Deisenroth-MML]]] Marc Peter Deisenroth, A. Aldo Faisal, Cheng Soon Ong (2020). Mathematics for Machine Learning. __Cambridge University Press__. https://mml-book.github.io/
+* [[[Sakai-PythonRobotics]]] Atsushi Sakai et al. (2018–). PythonRobotics: a Python code collection of robotics algorithms. https://github.com/AtsushiSakai/PythonRobotics
+* [[[Gao-SAD]]] Xiang Gao (2024). SLAM in Robotics and Autonomous Driving. https://github.com/gaoxiang12/slam-in-ad-en

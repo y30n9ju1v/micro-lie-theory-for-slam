@@ -1,0 +1,190 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[app-se3]]
+[appendix]
+== 3D 강체 변환 군 SE(3)
+
+3D 강체 변환 군 latexmath:[SE(3)]의 원소는 다음과 같이 표기합니다.
+
+[stem]
+++++
+\mathbf{M} = \begin{bmatrix}
+\mathbf{R} & \mathbf{t} \\
+\mathbf{0} & 1
+\end{bmatrix} \in SE(3) \subset \mathbb{R}^{4 \times 4}
+++++
+
+여기서 latexmath:[\mathbf{R} \in SO(3)]는 회전 행렬이고 latexmath:[\mathbf{t} \in \mathbb{R}^3]는 평행이동 벡터입니다. 리 대수 원소와 접벡터 원소는 다음과 같은 형태를 갖습니다.
+
+[stem]
+++++
+\begin{aligned}
+\boldsymbol{\tau}^\wedge
+&= \begin{bmatrix} [\boldsymbol{\theta}]_\times & \boldsymbol{\rho} \\ \mathbf{0} & 0 \end{bmatrix} \in \mathfrak{se}(3), &
+\boldsymbol{\tau}
+&= \begin{bmatrix} \boldsymbol{\rho} \\ \boldsymbol{\theta} \end{bmatrix} \in \mathbb{R}^6
+\end{aligned}
+++++
+
+=== 역원과 합성
+
+역원과 합성은 각각 행렬의 역행렬과 곱셈으로 수행됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{M}^{-1} &= \begin{bmatrix}
+\mathbf{R}^\top & -\mathbf{R}^\top\mathbf{t} \\
+\mathbf{0} & 1
+\end{bmatrix} \\
+\mathbf{M}_a\,\mathbf{M}_b &= \begin{bmatrix}
+\mathbf{R}_a\mathbf{R}_b & \mathbf{t}_a + \mathbf{R}_a\mathbf{t}_b \\
+\mathbf{0} & 1
+\end{bmatrix}
+\end{aligned}
+++++
+
+=== 지수 사상과 로그 사상 (Exp 및 Log)
+
+latexmath:[\operatorname{Exp}]와 latexmath:[\operatorname{Log}]는 접공간 latexmath:[\mathbb{R}^6 \cong \mathfrak{se}(3) = TSE(3)]에서 직접 지수 사상으로 구현됩니다(유도 과정은 <<EADE-Lie>>를 참조하십시오).
+
+[[app-se3-exp]]
+[stem]
+++++
+\begin{aligned}
+\mathbf{M} = \operatorname{Exp}(\boldsymbol{\tau})
+&\triangleq \begin{bmatrix} \operatorname{Exp}(\boldsymbol{\theta}) & \mathbf{V}(\boldsymbol{\theta})\,\boldsymbol{\rho} \\ \mathbf{0} & 1 \end{bmatrix} \\
+\boldsymbol{\tau} = \operatorname{Log}(\mathbf{M})
+&\triangleq \begin{bmatrix} \mathbf{V}^{-1}(\boldsymbol{\theta})\,\mathbf{t} \\ \operatorname{Log}(\mathbf{R}) \end{bmatrix}
+\end{aligned}
+++++
+
+여기서 행렬 latexmath:[\mathbf{V}(\boldsymbol{\theta})]는 다음과 같습니다(latexmath:[\operatorname{Log}(\mathbf{M})]에서는 latexmath:[\boldsymbol{\theta} = \theta\mathbf{u} = \operatorname{Log}(\mathbf{R})]임을 기억하십시오).
+
+[stem]
+++++
+\mathbf{V}(\boldsymbol{\theta})
+= \mathbf{I}
+ + \frac{1 - \cos\theta}{\theta^2}[\boldsymbol{\theta}]_\times
+ + \frac{\theta - \sin\theta}{\theta^3}[\boldsymbol{\theta}]_\times^2
+++++
+
+이 식은 <<app-so3-jl,부록 B의 SO(3) 좌 야코비안 식>>과 정확히 일치합니다.
+
+[NOTE]
+====
+따라서 latexmath:[\mathbf{V}^{-1}(\boldsymbol{\theta})] 역시 <<app-so3-jl,부록 B의 SO(3) 좌 야코비안 역행렬 식>>과 일치하며, 소각(latexmath:[\theta \to 0])에서는 latexmath:[\mathbf{V}(\boldsymbol{\theta}) \approx \mathbf{I} + \frac{1}{2}[\boldsymbol{\theta}\]_\times], latexmath:[\mathbf{V}^{-1}(\boldsymbol{\theta}) \approx \mathbf{I} - \frac{1}{2}[\boldsymbol{\theta}\]_\times + \frac{1}{12}[\boldsymbol{\theta}\]_\times^2]로 근사할 수 있습니다.
+====
+
+=== 야코비안 블록
+
+==== 수반 행렬 (Adjoint)
+
+2장의 latexmath:[SE(3)] 수반 행렬 예제를 따라 계산하면 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathbf{M}}\,\boldsymbol{\tau}
+= \left(\mathbf{M}\boldsymbol{\tau}^\wedge\mathbf{M}^{-1}\right)^\vee
+= \begin{bmatrix} \mathbf{R}\boldsymbol{\rho} + [\mathbf{t}]_\times\mathbf{R}\boldsymbol{\theta} \\ \mathbf{R}\boldsymbol{\theta} \end{bmatrix}
+= \mathbf{Ad}_{\mathbf{M}} \begin{bmatrix} \boldsymbol{\rho} \\ \boldsymbol{\theta} \end{bmatrix}
+++++
+
+따라서 수반 행렬은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathbf{M}} = \begin{bmatrix}
+\mathbf{R} & [\mathbf{t}]_\times\mathbf{R} \\
+\mathbf{0} & \mathbf{R}
+\end{bmatrix} \in \mathbb{R}^{6 \times 6}
+++++
+
+==== 역원과 합성
+
+3장의 기본 야코비안 블록 절로부터 다음을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathbf{M}^{-1}}_{\mathbf{M}} &= -\begin{bmatrix}
+\mathbf{R} & [\mathbf{t}]_\times\mathbf{R} \\
+\mathbf{0} & \mathbf{R}
+\end{bmatrix} \\
+\mathbf{J}^{\mathbf{M}_a\mathbf{M}_b}_{\mathbf{M}_a} &= \begin{bmatrix}
+\mathbf{R}_b^\top & -\mathbf{R}_b^\top[\mathbf{t}_b]_\times \\
+\mathbf{0} & \mathbf{R}_b^\top
+\end{bmatrix} \\
+\mathbf{J}^{\mathbf{M}_a\mathbf{M}_b}_{\mathbf{M}_b} &= \mathbf{I}_6
+\end{aligned}
+++++
+
+==== 우 야코비안과 좌 야코비안
+
+좌 야코비안과 그 역행렬의 닫힌 형식은 Barfoot의 논문 <<BARFOOT-14>>에 제시되어 있습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}_l(\boldsymbol{\rho}, \boldsymbol{\theta}) &= \begin{bmatrix}
+\mathbf{J}_l(\boldsymbol{\theta}) & \mathbf{Q}(\boldsymbol{\rho}, \boldsymbol{\theta}) \\
+\mathbf{0} & \mathbf{J}_l(\boldsymbol{\theta})
+\end{bmatrix} \\
+\mathbf{J}_l^{-1}(\boldsymbol{\rho}, \boldsymbol{\theta}) &= \begin{bmatrix}
+\mathbf{J}_l^{-1}(\boldsymbol{\theta}) & -\mathbf{J}_l^{-1}(\boldsymbol{\theta})\,\mathbf{Q}(\boldsymbol{\rho}, \boldsymbol{\theta})\,\mathbf{J}_l^{-1}(\boldsymbol{\theta}) \\
+\mathbf{0} & \mathbf{J}_l^{-1}(\boldsymbol{\theta})
+\end{bmatrix}
+\end{aligned}
+++++
+
+여기서 latexmath:[\mathbf{J}_l(\boldsymbol{\theta})]는 <<app-so3-jl,부록 B의 SO(3) 좌 야코비안 식>>입니다. 표기를 간결하게 하기 위해 latexmath:[\boldsymbol{\rho}_\times \triangleq [\boldsymbol{\rho}\]_\times], latexmath:[\boldsymbol{\theta}_\times \triangleq [\boldsymbol{\theta}\]_\times]로 두면 행렬 latexmath:[\mathbf{Q}(\boldsymbol{\rho}, \boldsymbol{\theta})]는 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{Q}(\boldsymbol{\rho}, \boldsymbol{\theta})
+&= \frac{1}{2}\boldsymbol{\rho}_\times
+ + \frac{\theta - \sin\theta}{\theta^3}(\boldsymbol{\theta}_\times\boldsymbol{\rho}_\times + \boldsymbol{\rho}_\times\boldsymbol{\theta}_\times + \boldsymbol{\theta}_\times\boldsymbol{\rho}_\times\boldsymbol{\theta}_\times) \\
+&\quad - \frac{1 - \frac{\theta^2}{2} - \cos\theta}{\theta^4}(\boldsymbol{\theta}_\times^2\boldsymbol{\rho}_\times + \boldsymbol{\rho}_\times\boldsymbol{\theta}_\times^2 - 3\boldsymbol{\theta}_\times\boldsymbol{\rho}_\times\boldsymbol{\theta}_\times) \\
+&\quad - \frac{1}{2}\left(\frac{1 - \frac{\theta^2}{2} - \cos\theta}{\theta^4} - 3\frac{\theta - \sin\theta - \frac{\theta^3}{6}}{\theta^5}\right)
+(\boldsymbol{\theta}_\times\boldsymbol{\rho}_\times\boldsymbol{\theta}_\times^2 + \boldsymbol{\theta}_\times^2\boldsymbol{\rho}_\times\boldsymbol{\theta}_\times)
+\end{aligned}
+++++
+
+우 야코비안과 그 역행렬은 2장의 우·좌 야코비안 관계식을 이용해 다음과 같이 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}_r(\boldsymbol{\rho}, \boldsymbol{\theta}) &= \mathbf{J}_l(-\boldsymbol{\rho}, -\boldsymbol{\theta}), &
+\mathbf{J}_r^{-1}(\boldsymbol{\rho}, \boldsymbol{\theta}) &= \mathbf{J}_l^{-1}(-\boldsymbol{\rho}, -\boldsymbol{\theta})
+\end{aligned}
+++++
+
+[NOTE]
+====
+소각(latexmath:[\theta \to 0])에서는 latexmath:[\frac{\theta - \sin\theta}{\theta^3} \to \frac{1}{6}], latexmath:[\frac{1 - \frac{\theta^2}{2} - \cos\theta}{\theta^4} \to -\frac{1}{24}], 그리고 마지막 항의 스칼라 계수가 latexmath:[\frac{1}{120}]에 수렴합니다. 따라서 latexmath:[\theta \to 0] 극한에서 latexmath:[\mathbf{Q}(\boldsymbol{\rho}, \boldsymbol{\theta}) \to \frac{1}{2}[\boldsymbol{\rho}\]_\times]입니다.
+====
+
+==== 강체 변환 작용 (Rigid Motion Action)
+
+3차원 점 latexmath:[\mathbf{p} \in \mathbb{R}^3]에 대한 강체 변환 작용은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{M} \cdot \mathbf{p} \triangleq \mathbf{t} + \mathbf{R}\mathbf{p}
+++++
+
+latexmath:[\boldsymbol{\tau} \to 0]일 때 latexmath:[\operatorname{Exp}(\boldsymbol{\tau}) \to \mathbf{I} + \boldsymbol{\tau}^\wedge]이므로, 다음 야코비안을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathbf{M} \cdot \mathbf{p}}_{\mathbf{M}}
+&= \lim_{\boldsymbol{\tau} \to 0} \frac{\mathbf{M}\operatorname{Exp}(\boldsymbol{\tau}) \cdot \mathbf{p} - \mathbf{M} \cdot \mathbf{p}}{\boldsymbol{\tau}}
+ = \begin{bmatrix} \mathbf{R} & -\mathbf{R}[\mathbf{p}]_\times \end{bmatrix} \\
+\mathbf{J}^{\mathbf{M} \cdot \mathbf{p}}_{\mathbf{p}} &= \mathbf{R}
+\end{aligned}
+++++

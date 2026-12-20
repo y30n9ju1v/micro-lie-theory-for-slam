@@ -1,0 +1,327 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-05]]
+== 응용 예제: 모바일 로봇 위치 추정
+
+이제 앞서 다룬 이론을 로봇 위치 추정과 지도 작성에 적용하는 세 가지 예제를 살펴보겠습니다.
+첫 번째는 랜드마크 기반 위치 추정을 위한 칼만 필터이고, 두 번째는 동시적 위치 추정 및 지도 작성(SLAM)을 위한 그래프 기반 평활화(smoothing) 방법이며, 세 번째는 여기에 센서 자기 보정(self-calibration)을 추가한 문제입니다.
+세 예제 모두 아래에서 설명하는 공통 설정을 기반으로 합니다.
+
+평면 위에서 움직이는 로봇(3D 확장은 <<sec-demos-3d>> 참고) 주변에 소수의 점 랜드마크, 즉 **비콘(beacon)**이 놓여 있다고 가정합니다.
+로봇은 진행 방향 선속도와 각속도 형태의 제어 입력을 받으며, 자기 자신의 좌표계 기준으로 비콘의 위치를 측정할 수 있습니다.
+
+로봇의 자세(pose)는 latexmath:[SE(2)](부록 C 참고)에, 비콘의 위치는 latexmath:[\mathbb{R}^2](부록 E 참고)에 속합니다.
+
+[stem]
+++++
+\mathcal{X} = \begin{bmatrix}
+\mathbf{R} & \mathbf{t} \\ \mathbf{0} & 1
+\end{bmatrix} \in SE(2),
+\qquad
+\mathbf{b}_k = \begin{bmatrix}
+x_k \\ y_k
+\end{bmatrix} \in \mathbb{R}^2
+++++
+
+제어 신호 latexmath:[\mathbf{u}]는 샘플링 시간 latexmath:[\delta t] 동안 적분된 선속도 latexmath:[v]와 각속도 latexmath:[\omega]로 구성된 latexmath:[\mathfrak{se}(2)] 트위스트(twist)이며, 횡방향 속도 성분은 없습니다.
+제어 입력에는 가산 가우시안 잡음 latexmath:[\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \mathbf{W})]가 더해지며, 이 잡음은 latexmath:[\sigma_s \neq 0]을 통해 바퀴의 횡방향 미끄러짐(slip) latexmath:[u_s] 가능성까지 반영합니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{u}
+&= \begin{bmatrix} u_v \\ u_s \\ u_\omega \end{bmatrix}
+ = \begin{bmatrix} v\,\delta t \\ 0 \\ \omega\,\delta t \end{bmatrix} + \mathbf{w}
+&&\in \mathfrak{se}(2)
+\\[6pt]
+\mathbf{W}
+&= \begin{bmatrix}
+\sigma_v^2\,\delta t & 0 & 0 \\
+0 & \sigma_s^2\,\delta t & 0 \\
+0 & 0 & \sigma_\omega^2\,\delta t
+\end{bmatrix}
+&&\in \mathbb{R}^{3 \times 3}
+\end{aligned}
+++++
+
+시각 latexmath:[j]에 제어 입력 latexmath:[\mathbf{u}_j]가 들어오면 로봇 자세는 재귀적 적분식에 따라 다음과 같이 갱신됩니다.
+
+[stem]
+++++
+\mathcal{X}_j = \mathcal{X}_i \oplus \mathbf{u}_j \triangleq \mathcal{X}_i\,\mathrm{Exp}(\mathbf{u}_j)
+++++
+
+랜드마크 측정값은 원래 거리-방위(range and bearing) 형태이지만 여기서는 단순화를 위해 직교 좌표 형태로 표현합니다.
+측정 잡음 latexmath:[\mathbf{n} \sim \mathcal{N}(\mathbf{0}, \mathbf{N})]는 영평균 가우시안입니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{y}_k
+&= \mathcal{X}^{-1} \cdot \mathbf{b}_k + \mathbf{n}
+ = \mathbf{R}^\top(\mathbf{b}_k - \mathbf{t}) + \mathbf{n}
+&&\in \mathbb{R}^2
+\\[6pt]
+\mathbf{N}
+&= \begin{bmatrix}
+\sigma_x^2 & 0 \\ 0 & \sigma_y^2
+\end{bmatrix}
+&&\in \mathbb{R}^{2 \times 2}
+\end{aligned}
+++++
+
+여기서 강체 운동 작용 latexmath:[\mathcal{X}^{-1} \cdot \mathbf{b}_k](부록 C 참고)이 그대로 사용되고 있음을 눈여겨보시기 바랍니다.
+
+[[sec-loc-eskf]]
+=== 다양체 위의 오차 상태 칼만 필터(ESKF) 기반 위치 추정
+
+먼저 비콘 latexmath:[\mathbf{b}_k]의 위치가 이미 알려져 있다고 가정합니다.
+추정할 로봇 자세를 latexmath:[\hat{\mathcal{X}} \in SE(2)]로 두면, 추정 오차 latexmath:[\delta\mathbf{x}]와 그 공분산 latexmath:[\mathbf{P}]는 latexmath:[\hat{\mathcal{X}}]에서의 접공간에 다음과 같이 정의됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\delta\mathbf{x} &\triangleq \mathcal{X} \ominus \hat{\mathcal{X}} &&\in \mathbb{R}^3 \\
+\mathbf{P} &\triangleq \mathbb{E}\!\left[(\mathcal{X} \ominus \hat{\mathcal{X}})(\mathcal{X} \ominus \hat{\mathcal{X}})^\top\right] &&\in \mathbb{R}^{3 \times 3}
+\end{aligned}
+++++
+
+로봇이 이동할 때마다 다음 ESKF 예측(prediction) 단계를 수행합니다.
+
+[stem]
+++++
+\begin{aligned}
+\hat{\mathcal{X}}_j &= \hat{\mathcal{X}}_i \oplus \mathbf{u}_j \\
+\mathbf{P}_j &= \mathbf{F}\,\mathbf{P}_i\,\mathbf{F}^\top + \mathbf{G}\,\mathbf{W}_j\,\mathbf{G}^\top
+\end{aligned}
+++++
+
+여기서 야코비안 latexmath:[\mathbf{F}]와 latexmath:[\mathbf{G}]는 부록 C(latexmath:[SE(2)])의 기본 블록 공식으로 다음과 같이 계산됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{F} &\triangleq \mathbf{J}^{\mathcal{X}_j}_{\mathcal{X}_i}
+ = \mathbf{J}^{\hat{\mathcal{X}}_i \oplus \mathbf{u}_j}_{\hat{\mathcal{X}}_i}
+ = \mathbf{Ad}_{\mathrm{Exp}(\mathbf{u}_j)}^{-1}
+\\
+\mathbf{G} &\triangleq \mathbf{J}^{\mathcal{X}_j}_{\mathbf{u}_j}
+ = \mathbf{J}^{\hat{\mathcal{X}}_i \oplus \mathbf{u}_j}_{\mathbf{u}_j}
+ = \mathbf{J}_{r}(\mathbf{u}_j)
+\end{aligned}
+++++
+
+비콘 측정값 latexmath:[\mathbf{y}_k]가 들어올 때마다 다음 ESKF 보정(correction) 단계를 수행합니다.
+
+[stem]
+++++
+\begin{aligned}
+\text{혁신(Innovation)} &:& \mathbf{z} &= \mathbf{y}_k - \hat{\mathcal{X}}^{-1} \cdot \mathbf{b}_k \\
+\text{혁신 공분산} &:& \mathbf{Z} &= \mathbf{H}\,\mathbf{P}\,\mathbf{H}^\top + \mathbf{N} \\
+\text{칼만 이득} &:& \mathbf{K} &= \mathbf{P}\,\mathbf{H}^\top\,\mathbf{Z}^{-1} \\
+\text{관측 오차} &:& \delta\mathbf{x} &= \mathbf{K}\,\mathbf{z} \\
+\text{상태 갱신} &:& \hat{\mathcal{X}} &\leftarrow \hat{\mathcal{X}} \oplus \delta\mathbf{x} \\
+\text{공분산 갱신} &:& \mathbf{P} &\leftarrow \mathbf{P} - \mathbf{K}\,\mathbf{Z}\,\mathbf{K}^\top
+\end{aligned}
+++++
+
+이때 측정 야코비안 latexmath:[\mathbf{H}]는 부록 C의 기본 블록을 연쇄 법칙으로 조합하여 다음과 같이 구합니다(latexmath:[\lbrack 1 \rbrack_\times = \begin{bmatrix}0 & -1 \\ 1 & 0\end{bmatrix}]).
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{H}
+&\triangleq \mathbf{J}^{\mathcal{X}^{-1} \cdot \mathbf{b}_k}_{\mathcal{X}}
+ = \mathbf{J}^{\mathcal{X}^{-1} \cdot \mathbf{b}_k}_{\mathcal{X}^{-1}}\,\mathbf{J}^{\mathcal{X}^{-1}}_{\mathcal{X}}
+\\
+&= \begin{bmatrix} \mathbf{R}^\top & \mathbf{R}^\top [1]_\times \mathbf{b}_k \end{bmatrix}
+   \begin{bmatrix} -\mathbf{R} & [1]_\times \mathbf{t} \\ \mathbf{0} & -1 \end{bmatrix}
+\\
+&= -\begin{bmatrix} \mathbf{I} & \mathbf{R}^\top [1]_\times (\mathbf{b}_k - \mathbf{t}) \end{bmatrix}
+\end{aligned}
+++++
+
+일반 EKF와 달라진 부분은 예측과 보정의 상태 갱신식에서 일반 덧셈 latexmath:[+]가 latexmath:[\oplus]로 바뀐 것뿐입니다.
+반면 모든 야코비안은 리 이론(부록 C)으로 계산됩니다.
+흥미롭게도 이렇게 구한 야코비안을 사용하는 방식은 표준 EKF와 완전히 같습니다. 예를 들어 칼만 이득은 표준식 latexmath:[\mathbf{K} = \mathbf{P}\mathbf{H}^\top(\mathbf{H}\mathbf{P}\mathbf{H}^\top + \mathbf{N})^{-1}] 그대로입니다.
+
+[[sec-sam]]
+=== 그래프 기반 최적화를 통한 평활화 및 지도 작성(SAM)
+
+이제 비콘의 위치와 로봇의 전체 궤적을 함께 추정하는 **평활화 및 지도 작성(Smoothing and Mapping, SAM)** 문제를 살펴보겠습니다.
+해법으로는 그래프 기반 반복 최소제곱 최적화기를 사용합니다.
+설명을 단순화하기 위해 세 개의 로봇 자세 latexmath:[\{\mathcal{X}_1, \mathcal{X}_2, \mathcal{X}_3\}]로 이루어진 궤적과 세 개의 비콘 latexmath:[\{\mathbf{b}_4, \mathbf{b}_5, \mathbf{b}_6\}]이 놓인 환경을 가정하겠습니다.
+문제의 전체 상태는 다음 복합 다양체로 표현됩니다.
+
+[stem]
+++++
+\mathcal{X} = \langle \mathcal{X}_1, \mathcal{X}_2, \mathcal{X}_3, \mathbf{b}_4, \mathbf{b}_5, \mathbf{b}_6 \rangle,
+\qquad
+\mathcal{X}_i \in SE(2),
+\qquad
+\mathbf{b}_k \in \mathbb{R}^2
+++++
+
+이로써 얻어지는 팩터 그래프(factor graph) <<DELLAERT-IJRR-06>>는 <<fig-graph-slam>>과 같습니다.
+각 사전 정보(prior)와 측정값은 그래프의 팩터 하나에 대응합니다.
+
+[[fig-graph-slam]]
+.3개의 자세와 3개의 비콘으로 구성된 SAM 팩터 그래프. 각 측정값은 그래프의 팩터 하나를 이룹니다. 2개의 운동 팩터(검정)와 5개의 비콘 팩터(회색)가 있으며, latexmath:[\mathcal{X}_1]에 걸린 사전 팩터가 전역 관측 가능성(global observability)을 제공합니다.
+image::SAM.png[SAM 팩터 그래프,width=80%,align=center]
+
+자세 latexmath:[i]에서 latexmath:[j]로의 운동 측정값과 자세 latexmath:[i]에서의 비콘 latexmath:[k] 측정값은 각각 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{u}_{ij} &= \mathcal{X}_j \ominus \mathcal{X}_i + \mathbf{w}_{ij} = \mathrm{Log}(\mathcal{X}_i^{-1}\mathcal{X}_j) + \mathbf{w}_{ij} \\
+\mathbf{y}_{ik} &= \mathcal{X}_i^{-1} \cdot \mathbf{b}_k + \mathbf{n}_{ik}
+\end{aligned}
+++++
+
+각 팩터에는 정보 행렬(information matrix) latexmath:[\boldsymbol{\Omega}_1 \triangleq \mathbf{W}_1^{-1}], latexmath:[\boldsymbol{\Omega}_{ij} \triangleq \mathbf{W}_{ij}^{-1}], latexmath:[\boldsymbol{\Omega}_{ik} \triangleq \mathbf{N}_{ik}^{-1}]이 부여됩니다.
+각 측정의 잔차(residual)는 다음과 같습니다(사전 잔차에서 latexmath:[\hat{\mathcal{X}}_1]은 사전 평균을 뜻합니다).
+
+[stem]
+++++
+\begin{aligned}
+\text{사전 잔차} &:& \mathbf{r}_1(\mathcal{X}) &= \boldsymbol{\Omega}_1^{\top/2}(\mathcal{X}_1 \ominus \hat{\mathcal{X}}_1) \\
+\text{운동 잔차} &:& \mathbf{r}_{ij}(\mathcal{X}) &= \boldsymbol{\Omega}_{ij}^{\top/2}\!\left(\mathbf{u}_{ij} - (\hat{\mathcal{X}}_j \ominus \hat{\mathcal{X}}_i)\right) \\
+\text{비콘 잔차} &:& \mathbf{r}_{ik}(\mathcal{X}) &= \boldsymbol{\Omega}_{ik}^{\top/2}\!\left(\mathbf{y}_{ik} - \hat{\mathcal{X}}_i^{-1} \cdot \hat{\mathbf{b}}_k\right)
+\end{aligned}
+++++
+
+최적의 갱신 단계 latexmath:[\delta\mathbf{x}]는 다음 목적 함수를 최소화하여 구합니다.
+
+[stem]
+++++
+\delta\mathbf{x}^*
+= \arg\min_{\delta\mathbf{x}} \sum_{p \in \mathcal{P}} \mathbf{r}_p(\mathcal{X} \boxplus \delta\mathbf{x})^\top \mathbf{r}_p(\mathcal{X} \boxplus \delta\mathbf{x})
+++++
+
+여기서 latexmath:[\mathcal{P} = \{1, 12, 23, 14, 15, 25, 26, 36\}]은 각 측정값에 해당하는 노드 쌍의 집합입니다(<<fig-graph-slam>> 참고).
+이 문제는 다음과 같이 반복적으로 풉니다.
+먼저 복합 다양체의 선형 근사에 따라 각 잔차를 latexmath:[\mathbf{r}_p(\mathcal{X} \boxplus \delta\mathbf{x}) \approx \mathbf{r}_p(\mathcal{X}) \boxplus \mathbf{J}^{\mathbf{r}_p}_{\mathcal{X}}\delta\mathbf{x}]로 선형화합니다(잔차는 유클리드 공간에 있으므로 여기서 latexmath:[\boxplus]는 일반 덧셈 latexmath:[+]와 같습니다).
+여기서 latexmath:[\mathbf{J}^{\mathbf{r}_p}_{\mathcal{X}}]는 희소(sparse) 야코비안입니다.
+0이 아닌 블록들인 latexmath:[\mathbf{J}^{\mathbf{r}_1}_{\mathcal{X}_1}], latexmath:[\mathbf{J}^{\mathbf{r}_{ij}}_{\mathcal{X}_i}], latexmath:[\mathbf{J}^{\mathbf{r}_{ij}}_{\mathcal{X}_j}], latexmath:[\mathbf{J}^{\mathbf{r}_{ik}}_{\mathcal{X}_i}], latexmath:[\mathbf{J}^{\mathbf{r}_{ik}}_{\mathbf{b}_k}]는 <<sec-loc-eskf>>의 방법과 동일하게 계산할 수 있으며, 정의상 latexmath:[\left.\mathbf{J}^{f(\mathcal{X}\oplus\delta\mathbf{x})}_{\delta\mathbf{x}}\right|_{\delta\mathbf{x}=0} = \left.\mathbf{J}^{f(\mathcal{X}\oplus\delta\mathbf{x})}_{\mathcal{X}}\right|_{\delta\mathbf{x}=0} = \mathbf{J}^{f(\mathcal{X})}_{\mathcal{X}}]라는 사실을 이용하면 됩니다.
+
+전체 야코비안 행렬과 잔차 벡터를 다음과 같이 쌓습니다.
+
+[stem]
+++++
+\mathbf{J} = \begin{bmatrix}
+\mathbf{J}^{\mathbf{r}_1}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{J}^{\mathbf{r}_{12}}_{\mathcal{X}_1} & \mathbf{J}^{\mathbf{r}_{12}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_{23}}_{\mathcal{X}_2} & \mathbf{J}^{\mathbf{r}_{23}}_{\mathcal{X}_3} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{J}^{\mathbf{r}_{14}}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{14}}_{\mathbf{b}_4} & \mathbf{0} & \mathbf{0} \\
+\mathbf{J}^{\mathbf{r}_{15}}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{15}}_{\mathbf{b}_5} & \mathbf{0} \\
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_{25}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{25}}_{\mathbf{b}_5} & \mathbf{0} \\
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_{26}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{26}}_{\mathbf{b}_6} \\
+\mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{36}}_{\mathcal{X}_3} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{36}}_{\mathbf{b}_6}
+\end{bmatrix},
+\qquad
+\mathbf{r} = \begin{bmatrix}
+\mathbf{r}_1 \\
+\mathbf{r}_{12} \\
+\mathbf{r}_{23} \\
+\mathbf{r}_{14} \\
+\mathbf{r}_{15} \\
+\mathbf{r}_{25} \\
+\mathbf{r}_{26} \\
+\mathbf{r}_{36}
+\end{bmatrix}
+++++
+
+그러면 선형화된 SAM 문제는 다음과 같은 선형 최소제곱 문제로 변환됩니다 <<DELLAERT-IJRR-06>>.
+
+[stem]
+++++
+\delta\mathbf{x}^* = \arg\min_{\delta\mathbf{x}} \|\mathbf{r} + \mathbf{J}\,\delta\mathbf{x}\|^2
+++++
+
+이는 latexmath:[\mathbf{J}]의 의사역행렬(pseudoinverse)을 통해 최소제곱법으로 풀 수 있으며(대규모 문제에서는 QR 분해 <<DELLAERT-IJRR-06>><<KAESS-11-ISAM2>> 또는 촐레스키 분해 <<KUMMERLE-11-G2O>><<ILA-17_SLAM++>>가 필요합니다),
+
+[stem]
+++++
+\delta\mathbf{x}^* = -(\mathbf{J}^\top \mathbf{J})^{-1}\mathbf{J}^\top \mathbf{r}
+++++
+
+얻어진 최적 갱신량 latexmath:[\delta\mathbf{x}^*]를 이용해 다음과 같이 상태를 갱신합니다.
+
+[stem]
+++++
+\mathcal{X} \leftarrow \mathcal{X} \boxplus \delta\mathbf{x}^*
+++++
+
+이 과정을 수렴할 때까지 반복합니다.
+여기서 복합 다양체 표기를 사용한 덕분에 전체 야코비안 행렬을 블록 단위로 정의하고 상태 갱신을 한 줄로 쓸 수 있음을 주목하시기 바랍니다.
+또한 <<sec-loc-eskf>>의 ESKF와 마찬가지로 운동 모델과 측정 모델에서 latexmath:[SE(2)] 다양체를 그대로 활용했습니다.
+
+[[sec-sam-calib]]
+=== 자기 보정을 포함한 평활화 및 지도 작성
+
+앞과 같은 문제에서 모션 센서에 미지의 보정 바이어스(bias) latexmath:[\mathbf{c} = (c_v, c_\omega)^\top]가 포함되어 제어 입력이 latexmath:[\tilde{\mathbf{u}} = (v\,\delta t + c_v,\, 0,\, \omega\,\delta t + c_\omega)^\top + \mathbf{w}]로 주어진다고 가정해 봅시다.
+다음과 같은 바이어스 보정 함수 latexmath:[c()]를 정의합니다.
+
+[stem]
+++++
+\mathbf{u} = c(\tilde{\mathbf{u}}, \mathbf{c})
+\triangleq \begin{bmatrix}
+\tilde{u}_v - c_v \\
+\tilde{u}_s \\
+\tilde{u}_\omega - c_\omega
+\end{bmatrix}
+\in \mathbb{R}^3 \cong \mathfrak{se}(2)
+++++
+
+그리고 복합 상태 벡터에 미지수 latexmath:[\mathbf{c}]를 추가하여 확장합니다.
+
+[stem]
+++++
+\mathcal{X} = \langle \mathbf{c}, \mathcal{X}_1, \mathcal{X}_2, \mathcal{X}_3, \mathbf{b}_4, \mathbf{b}_5, \mathbf{b}_6 \rangle,
+\qquad
+\mathbf{c} \in \mathbb{R}^2,
+\quad
+\mathcal{X}_i \in SE(2),
+\quad
+\mathbf{b}_k \in \mathbb{R}^2
+++++
+
+그러면 운동 잔차는 다음과 같이 바뀝니다.
+
+[stem]
+++++
+\mathbf{r}_{ij}(\mathcal{X})
+= \boldsymbol{\Omega}_{ij}^{\top/2}\!\left(c(\tilde{\mathbf{u}}_{ij}, \mathbf{c}) - (\hat{\mathcal{X}}_j \ominus \hat{\mathcal{X}}_i)\right)
+++++
+
+풀이 절차는 <<sec-sam>>과 완전히 같으며, 전체 야코비안 행렬의 왼쪽에 열 하나만 추가하면 됩니다.
+
+[stem]
+++++
+\mathbf{J} = \begin{bmatrix}
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_1}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{J}^{\mathbf{r}_{12}}_{\mathbf{c}} & \mathbf{J}^{\mathbf{r}_{12}}_{\mathcal{X}_1} & \mathbf{J}^{\mathbf{r}_{12}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{J}^{\mathbf{r}_{23}}_{\mathbf{c}} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{23}}_{\mathcal{X}_2} & \mathbf{J}^{\mathbf{r}_{23}}_{\mathcal{X}_3} & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_{14}}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{14}}_{\mathbf{b}_4} & \mathbf{0} & \mathbf{0} \\
+\mathbf{0} & \mathbf{J}^{\mathbf{r}_{15}}_{\mathcal{X}_1} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{15}}_{\mathbf{b}_5} & \mathbf{0} \\
+\mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{25}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{25}}_{\mathbf{b}_5} & \mathbf{0} \\
+\mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{26}}_{\mathcal{X}_2} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{26}}_{\mathbf{b}_6} \\
+\mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{36}}_{\mathcal{X}_3} & \mathbf{0} & \mathbf{0} & \mathbf{J}^{\mathbf{r}_{36}}_{\mathbf{b}_6}
+\end{bmatrix}
+++++
+
+여기서 latexmath:[\mathbf{J}^{\mathbf{r}_{ij}}_{\mathbf{c}} = \boldsymbol{\Omega}_{ij}^{\top/2}\,\mathbf{J}^{c(\tilde{\mathbf{u}}_{ij}, \mathbf{c})}_{\mathbf{c}}]이며, latexmath:[\mathbf{J}^{c(\tilde{\mathbf{u}}_{ij}, \mathbf{c})}_{\mathbf{c}}]는 바이어스 보정 함수의 latexmath:[3 \times 2] 야코비안입니다.
+앞선 최적 갱신식과 상태 갱신식을 반복 적용하면, 수렴된 최적 상태 latexmath:[\mathcal{X}]에 센서 바이어스 latexmath:[\mathbf{c}]의 최적 추정치, 즉 **자기 보정 결과**가 함께 포함됩니다.
+
+[[sec-demos-3d]]
+=== 3D 구현으로의 확장
+
+놀랍게도 위에서 다룬 모든 예제를 3D로 확장하는 일은 매우 쉽습니다.
+모든 변수를 올바른 공간에 다시 정의하기만 하면 됩니다.
+즉 latexmath:[\mathcal{X} \in SE(3)]와 latexmath:[\mathbf{u} \in \mathbb{R}^6 \cong \mathfrak{se}(3)](부록 D 참고), 그리고 latexmath:[\{\mathbf{b}_k, \mathbf{y}\} \in \mathbb{R}^3](부록 E 참고)으로 바꾸면 야코비안과 공분산 행렬도 알맞은 크기로 자연스럽게 따라옵니다.
+
+핵심은 ESKF 오차 정의부터 이후의 모든 알고리즘 수식이 2D와 3D에서 **완전히 동일하다**는 사실입니다.
+리 이론이 제공하는 추상화 수준이 바로 이를 가능하게 합니다.

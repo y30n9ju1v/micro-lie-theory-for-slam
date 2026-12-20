@@ -1,0 +1,181 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[app-se2]]
+[appendix]
+== 2D 강체 변환 군 SE(2)
+
+2D 강체 변환 군 latexmath:[SE(2)]의 원소는 다음과 같이 표기합니다.
+
+[stem]
+++++
+\mathbf{M} = \begin{bmatrix}
+\mathbf{R} & \mathbf{t} \\
+\mathbf{0} & 1
+\end{bmatrix} \in SE(2) \subset \mathbb{R}^{3 \times 3}
+++++
+
+여기서 latexmath:[\mathbf{R} \in SO(2)]는 회전 행렬이고 latexmath:[\mathbf{t} \in \mathbb{R}^2]는 평행이동 벡터입니다. 리 대수 원소와 접벡터 원소는 다음과 같은 형태를 갖습니다.
+
+[stem]
+++++
+\begin{aligned}
+\boldsymbol{\tau}^\wedge
+&= \begin{bmatrix} [\theta]_\times & \boldsymbol{\rho} \\ \mathbf{0} & 0 \end{bmatrix} \in \mathfrak{se}(2), &
+\boldsymbol{\tau}
+&= \begin{bmatrix} \boldsymbol{\rho} \\ \theta \end{bmatrix} \in \mathbb{R}^3
+\end{aligned}
+++++
+
+=== 역원과 합성
+
+역원과 합성은 각각 행렬의 역행렬과 곱셈으로 수행됩니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{M}^{-1} &= \begin{bmatrix}
+\mathbf{R}^\top & -\mathbf{R}^\top\mathbf{t} \\
+\mathbf{0} & 1
+\end{bmatrix} \\
+\mathbf{M}_a\,\mathbf{M}_b &= \begin{bmatrix}
+\mathbf{R}_a\mathbf{R}_b & \mathbf{t}_a + \mathbf{R}_a\mathbf{t}_b \\
+\mathbf{0} & 1
+\end{bmatrix}
+\end{aligned}
+++++
+
+=== 지수 사상과 로그 사상 (Exp 및 Log)
+
+latexmath:[\operatorname{Exp}]와 latexmath:[\operatorname{Log}]는 접공간 latexmath:[\mathbb{R}^3 \cong \mathfrak{se}(2) = TSE(2)]에서 직접 지수 사상으로 구현됩니다(유도 과정은 <<EADE-Lie>>를 참조하십시오).
+
+[[app-se2-exp]]
+[stem]
+++++
+\begin{aligned}
+\mathbf{M} = \operatorname{Exp}(\boldsymbol{\tau})
+&\triangleq \begin{bmatrix} \operatorname{Exp}(\theta) & \mathbf{V}(\theta)\,\boldsymbol{\rho} \\ \mathbf{0} & 1 \end{bmatrix} \\
+\boldsymbol{\tau} = \operatorname{Log}(\mathbf{M})
+&\triangleq \begin{bmatrix} \mathbf{V}^{-1}(\theta)\,\mathbf{t} \\ \operatorname{Log}(\mathbf{R}) \end{bmatrix}
+\end{aligned}
+++++
+
+여기서 행렬 latexmath:[\mathbf{V}(\theta)]는 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{V}(\theta) = \frac{\sin\theta}{\theta}\mathbf{I} + \frac{1 - \cos\theta}{\theta}[1]_\times
+++++
+
+[NOTE]
+====
+latexmath:[SE(2)]에서는 latexmath:[[1\]_\times^2 = -\mathbf{I}]이므로, latexmath:[\mathbf{V}(\theta)^{-1}]는 다음과 같이 닫힌 형식으로 직접 계산할 수 있습니다.
+
+[stem]
+++++
+\mathbf{V}(\theta)^{-1} = \frac{\theta\sin\theta}{2(1 - \cos\theta)}\mathbf{I} - \frac{\theta}{2}[1]_\times
+= \frac{\theta}{2}\cot\!\left(\frac{\theta}{2}\right)\mathbf{I} - \frac{\theta}{2}[1]_\times
+++++
+
+소각(latexmath:[\theta \to 0])에서는 latexmath:[\frac{\sin\theta}{\theta} \approx 1 - \frac{\theta^2}{6}], latexmath:[\frac{1-\cos\theta}{\theta} \approx \frac{\theta}{2} - \frac{\theta^3}{24}], latexmath:[\frac{\theta}{2}\cot(\theta/2) \approx 1 - \frac{\theta^2}{12}]이며, 극한에서 latexmath:[\mathbf{V}(\theta) \to \mathbf{I}], latexmath:[\mathbf{V}(\theta)^{-1} \to \mathbf{I}]입니다.
+====
+
+=== 야코비안 블록
+
+==== 수반 행렬 (Adjoint)
+
+평면 회전이 가환적이라는 사실과 2장의 수반 행렬 정의로부터 수반 행렬을 쉽게 구할 수 있습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathbf{M}}\,\boldsymbol{\tau}
+= \left(\mathbf{M}\boldsymbol{\tau}^\wedge\mathbf{M}^{-1}\right)^\vee
+= \begin{bmatrix} \mathbf{R}\boldsymbol{\rho} - [\theta]_\times\mathbf{t} \\ \theta \end{bmatrix}
+= \mathbf{Ad}_{\mathbf{M}} \begin{bmatrix} \boldsymbol{\rho} \\ \theta \end{bmatrix}
+++++
+
+따라서 수반 행렬은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{Ad}_{\mathbf{M}} = \begin{bmatrix}
+\mathbf{R} & -[1]_\times\mathbf{t} \\
+\mathbf{0} & 1
+\end{bmatrix}
+++++
+
+==== 역원과 합성
+
+3장의 기본 야코비안 블록 절로부터 다음을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathbf{M}^{-1}}_{\mathbf{M}} &= -\mathbf{Ad}_{\mathbf{M}} = \begin{bmatrix} -\mathbf{R} & [1]_\times\mathbf{t} \\ \mathbf{0} & -1 \end{bmatrix} \\
+\mathbf{J}^{\mathbf{M}_a\mathbf{M}_b}_{\mathbf{M}_a} &= \mathbf{Ad}_{\mathbf{M}_b}^{-1} = \begin{bmatrix} \mathbf{R}_b^\top & \mathbf{R}_b^\top[1]_\times\mathbf{t}_b \\ \mathbf{0} & 1 \end{bmatrix} \\
+\mathbf{J}^{\mathbf{M}_a\mathbf{M}_b}_{\mathbf{M}_b} &= \mathbf{I}
+\end{aligned}
+++++
+
+==== 우 야코비안과 좌 야코비안
+
+우 야코비안과 좌 야코비안은 다음과 같습니다(G. S. Chirikjian, 2011, p. 36).
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}_r &= \begin{bmatrix}
+\frac{\sin\theta}{\theta} & \frac{1 - \cos\theta}{\theta} & \frac{\theta\rho_1 - \rho_2 + \rho_2\cos\theta - \rho_1\sin\theta}{\theta^2} \\
+\frac{\cos\theta - 1}{\theta} & \frac{\sin\theta}{\theta} & \frac{\rho_1 + \theta\rho_2 - \rho_1\cos\theta - \rho_2\sin\theta}{\theta^2} \\
+0 & 0 & 1
+\end{bmatrix} \\
+\mathbf{J}_l &= \begin{bmatrix}
+\frac{\sin\theta}{\theta} & \frac{\cos\theta - 1}{\theta} & \frac{\theta\rho_1 + \rho_2 - \rho_2\cos\theta - \rho_1\sin\theta}{\theta^2} \\
+\frac{1 - \cos\theta}{\theta} & \frac{\sin\theta}{\theta} & \frac{-\rho_1 + \theta\rho_2 + \rho_1\cos\theta - \rho_2\sin\theta}{\theta^2} \\
+0 & 0 & 1
+\end{bmatrix}
+\end{aligned}
+++++
+
+[NOTE]
+====
+소각(latexmath:[\theta \to 0])에서 극한값은 다음과 같습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}_r(\boldsymbol{\rho}, \theta) &\to \begin{bmatrix}
+1 & 0 & -\rho_2/2 \\
+0 & 1 & \rho_1/2 \\
+0 & 0 & 1
+\end{bmatrix}, &
+\mathbf{J}_l(\boldsymbol{\rho}, \theta) &\to \begin{bmatrix}
+1 & 0 & \rho_2/2 \\
+0 & 1 & -\rho_1/2 \\
+0 & 0 & 1
+\end{bmatrix}
+\end{aligned}
+++++
+====
+
+==== 강체 변환 작용 (Rigid Motion Action)
+
+2차원 점 latexmath:[\mathbf{p} \in \mathbb{R}^2]에 대한 강체 변환 작용은 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{M} \cdot \mathbf{p} \triangleq \mathbf{t} + \mathbf{R}\mathbf{p}
+++++
+
+latexmath:[\boldsymbol{\tau} \to 0]일 때 latexmath:[\operatorname{Exp}(\boldsymbol{\tau}) \to \mathbf{I} + \boldsymbol{\tau}^\wedge]이므로, 다음 야코비안을 얻습니다.
+
+[stem]
+++++
+\begin{aligned}
+\mathbf{J}^{\mathbf{M} \cdot \mathbf{p}}_{\mathbf{M}}
+&= \lim_{\boldsymbol{\tau} \to 0} \frac{\mathbf{M}\operatorname{Exp}(\boldsymbol{\tau}) \cdot \mathbf{p} - \mathbf{M} \cdot \mathbf{p}}{\boldsymbol{\tau}}
+ = \begin{bmatrix} \mathbf{R} & \mathbf{R}[1]_\times\mathbf{p} \end{bmatrix} \\
+\mathbf{J}^{\mathbf{M} \cdot \mathbf{p}}_{\mathbf{p}} &= \mathbf{R}
+\end{aligned}
+++++
