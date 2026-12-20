@@ -243,7 +243,7 @@ image::SAM.png[SAM 팩터 그래프,width=80%,align=center]
 \delta\mathbf{x}^* = \arg\min_{\delta\mathbf{x}} \|\mathbf{r} + \mathbf{J}\,\delta\mathbf{x}\|^2
 ++++
 
-이는 latexmath:[\mathbf{J}]의 의사역행렬(pseudoinverse)을 통해 최소제곱법으로 풀 수 있으며(대규모 문제에서는 QR 분해 <<DELLAERT-IJRR-06>><<KAESS-11-ISAM2>> 또는 촐레스키 분해 <<KUMMERLE-11-G2O>><<ILA-17_SLAM++>>가 필요합니다),
+이는 latexmath:[\mathbf{J}]의 의사역행렬(pseudoinverse)을 통해 최소제곱법으로 풀 수 있으며(대규모 문제에서는 QR 분해 <<DELLAERT-IJRR-06>>, <<KAESS-11-ISAM2>> 또는 촐레스키 분해 <<KUMMERLE-11-G2O>>, <<ILA-17_SLAMpp>>가 필요합니다),
 
 [stem]
 ++++
