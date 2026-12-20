@@ -168,8 +168,10 @@ x_k \\ y_k
 각 사전 정보(prior)와 측정값은 그래프의 팩터 하나에 대응합니다.
 
 [[fig-graph-slam]]
-.3개의 자세와 3개의 비콘으로 구성된 SAM 팩터 그래프. 각 측정값은 그래프의 팩터 하나를 이룹니다. 2개의 운동 팩터(검정)와 5개의 비콘 팩터(회색)가 있으며, latexmath:[\mathcal{X}_1]에 걸린 사전 팩터가 전역 관측 가능성(global observability)을 제공합니다.
+.SAM 팩터 그래프
 image::SAM.png[SAM 팩터 그래프,width=80%,align=center]
+
+3개의 자세와 3개의 비콘으로 구성된 SAM 팩터 그래프. 각 측정값은 그래프의 팩터 하나를 이룹니다. 2개의 운동 팩터(검정)와 5개의 비콘 팩터(회색)가 있으며, latexmath:[\mathcal{X}_1]에 걸린 사전 팩터가 전역 관측 가능성(global observability)을 제공합니다.
 
 자세 latexmath:[i]에서 latexmath:[j]로의 운동 측정값과 자세 latexmath:[i]에서의 비콘 latexmath:[k] 측정값은 각각 다음과 같습니다.
 
