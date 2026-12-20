@@ -4,7 +4,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 [[app-rn]]
 [appendix]
-== 유클리드 벡터 공간 ℝⁿ
+== 유클리드 벡터 공간 R^n
 
 이 부록에서는 평행이동 군인 latexmath:[(\mathbb{R}^n, +)]과 latexmath:[T(n)]의 주요 공식을 함께 정리합니다.
 

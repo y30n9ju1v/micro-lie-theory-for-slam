@@ -8,7 +8,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 리 이론과의 엄밀한 일관성을 조금 양보하는 대신 표기와 수식 전개의 편리함을 얻기 위해, 크고 이질적인(heterogeneous) 상태 벡터를 **복합 다양체(composite manifold)** 또는 번들(bundle)로 다룰 수 있습니다.
 
 [[ex-sen-sonxrn-comp]]
-.SE(n) 대 T(n) × SO(n) 대 복합 다양체 ⟨ℝⁿ, SO(n) ⟩
+.SE(n) 대 T(n) × SO(n) 대 복합 다양체 (R^n, SO(n))
 ====
 이동(translation) latexmath:[\mathbf{t} \in \mathbb{R}^n]과 회전(rotation) latexmath:[\mathbf{R} \in SO(n)]으로 이루어진 공간을 생각해 봅시다.
 먼저 강체 운동 latexmath:[\mathbf{M} = \begin{bmatrix}\mathbf{R} & \mathbf{t} \\ \mathbf{0} & 1\end{bmatrix}]의 대표적인 다양체인 latexmath:[SE(n)](부록 C, D 참고)이 있으며, 같은 강체 운동을 latexmath:[T(n) \times SO(n)](부록 A, B, E 참고)으로도 구성할 수 있습니다.
